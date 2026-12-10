@@ -27,7 +27,7 @@ plain ApplicationV2 window, writes lights and the scene through `ctx.core`'s wri
 (headless, Wiretap's gate sidecar, the MCP SDK client). Wiretap itself: Svelte 5, vitest, Playwright.
 
 **Spec:** `L/docs/specs/2026-12-05-wiretap-lumen-m1-lighting-design.md` (approved; §9 and §10 hold settled calls).
-Owner's words: `C:/Users/emper/.claude/work/lumen-m26/user-words.md`. Wiretap numbers this milestone M26
+Owner's words: the run's user's-words file, kept outside the repository. Wiretap numbers this milestone M26
 (`W/docs/PLAN.md`, section "M26 — Lighting add-on wiretap-lumen").
 
 **Roots used below:**
@@ -38,8 +38,8 @@ Owner's words: `C:/Users/emper/.claude/work/lumen-m26/user-words.md`. Wiretap nu
 - `M` = `C:/FoundryVTT/V14/dev/foundryuserdata/Data/modules/wiretap-markup` (the sibling add-on; read only, copied
   from).
 - `FV` = `C:/FoundryVTT/V14/foundry` (Foundry v14 source; read only).
-- `SK` = `C:/Users/emper/.claude/plugins/local/personal-skills/wiretap/skills` (the codebase skills; outside both
-  repositories, never committed).
+- `SK` = the skills folder of the Wiretap skills plugin (the codebase skills; outside both repositories, never
+  committed).
 
 Every path in a task names its root.
 

@@ -170,11 +170,11 @@ export function createPresetEditorClass(base) {
    /**
     * The GM's editor of the light and mood presets. It renders plain HTML and stores every change through the presets
     * setting at once; a change that the editor rules refuse shows its message and stores nothing. ApplicationV2 rules
-    * it relies on, in C:/FoundryVTT/V14/dev/foundry/client/applications/api/application.mjs: DEFAULT_OPTIONS of each
-    * class in the chain is merged in order, objects key by key (_initializeApplicationOptions, lines 437-462;
-    * #mergeApplicationOptions, lines 471-484); a click on a data-action element calls options.actions[action] with
-    * `this` the application (#onClickAction, lines 1954-1988, the call on line 1984); render calls _renderHTML, then
-    * _replaceHTML with its result (lines 560-561).
+    * it relies on, in FV/client/applications/api/application.mjs: DEFAULT_OPTIONS of each class in the chain is merged
+    * in order, objects key by key (_initializeApplicationOptions, lines 437-462; #mergeApplicationOptions, lines
+    * 471-484); a click on a data-action element calls options.actions[action] with `this` the application
+    * (#onClickAction, lines 1954-1988, the call on line 1984); render calls _renderHTML, then _replaceHTML with its
+    * result (lines 560-561).
     * @extends {ApplicationV2}
     */
    class PresetEditor extends base {
