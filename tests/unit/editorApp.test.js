@@ -1,5 +1,7 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { editorHtml, createPresetEditorClass } from '~/presets/editorApp.js';
+import { readPresets, writePresets } from '~/presets/store.js';
+import { savePresetHandler } from '~/tools/savePreset.js';
 import { LIGHT_FIELDS } from '~/presets/fields.js';
 import { shippedPresets, SHIPPED_LIGHTS, SHIPPED_MOODS } from '~/presets/shipped.js';
 
@@ -169,5 +171,194 @@ describe('createPresetEditorClass', () => {
          'save',
          'select',
       ]);
+   });
+});
+
+/**
+ * A stand-in for the window's content element: it holds the rendered markup and finds a field or the new name input
+ * by its name attribute, giving the value the markup shows unless the test typed another.
+ */
+class FakeContent {
+   /** @type {string} The rendered markup. */
+   innerHTML = '';
+
+   /** @type {Record<string, string>} The values the test typed, keyed by input name. */
+   typed = {};
+
+   /**
+    * Find a control by the name attribute in the selector.
+    * @param {string} selector - A selector ending in `[name="<name>"]`.
+    * @returns {{ value: string, checked: boolean } | null} The control, or null when the markup has none.
+    */
+   querySelector(selector) {
+      /** @type {string} The input name the selector asks for. */
+      const name = selector.match(/name="([^"]+)"\]$/)[1];
+      /** @type {{ name: string, tag: string, attributes: Record<string, string> } | undefined} The control's tag. */
+      const control = tagsOf(this.innerHTML, [
+         'input',
+         'select',
+      ]).find((entry) => entry.attributes.name === name);
+      if (!control) {
+         return null;
+      }
+      /** @type {string} The shown value: the selected option of a select, else the value attribute. */
+      let shown = control.attributes.value ?? '';
+      if (control.name === 'select') {
+         /** @type {string} The markup from the select's start tag to its end. */
+         const body = this.innerHTML.slice(this.innerHTML.indexOf(control.tag)).split('</select>')[0];
+         shown = tagsOf(body, ['option']).find((entry) => 'selected' in entry.attributes)?.attributes.value ?? '';
+      }
+      return {
+         value: this.typed[name] ?? shown,
+         checked: 'checked' in control.attributes,
+      };
+   }
+}
+
+/** A stand-in for ApplicationV2: render puts the markup into a fake content element. */
+class RenderBase {
+   /** @type {object} The base default options. */
+   static DEFAULT_OPTIONS = {};
+
+   /** @type {FakeContent} The window's content element. */
+   element = new FakeContent();
+
+   /**
+    * Render the window's markup into its content element.
+    * @returns {Promise<void>} Resolves once the markup is in place.
+    */
+   async render() {
+      this._replaceHTML(await this._renderHTML(), this.element);
+   }
+}
+
+/**
+ * Stand in for Foundry's globals with a settings store whose writes land only after a timer turn, as a server answer
+ * would.
+ * @param {object} presets - The stored presets at the start.
+ * @returns {{ stored: () => object, replace: (next: object) => void, set: Function }} Reads and replaces the stored
+ * value, and the recording set.
+ */
+function stubFoundry(presets) {
+   /** @type {object} The presets value the settings stand-in holds now. */
+   let stored = presets;
+   /** @type {Function} The recording settings write. */
+   const set = vi.fn(async (moduleId, key, value) => {
+      await new Promise((resolve) => {
+         setTimeout(resolve, 0);
+      });
+      stored = structuredClone(value);
+   });
+   vi.stubGlobal('game', {
+      settings: {
+         get: () => stored,
+         set,
+      },
+      i18n: { localize },
+   });
+   vi.stubGlobal('CONFIG', { Canvas: { lightAnimations: Object.fromEntries(ANIMATIONS.map((type) => [type, {}])) } });
+   return {
+      stored: () => stored,
+      replace: (next) => {
+         stored = next;
+      },
+      set,
+   };
+}
+
+/**
+ * Click one of the editor's buttons.
+ * @param {object} editor - The editor window.
+ * @param {string} action - The button's action.
+ * @param {Record<string, string>} [dataset] - The clicked button's data attributes.
+ * @returns {Promise<void>} Resolves once the action has ended.
+ */
+function click(editor, action, dataset = {}) {
+   return editor.constructor.DEFAULT_OPTIONS.actions[action].call(editor, {}, { dataset });
+}
+
+/**
+ * Read the message the editor shows.
+ * @param {object} editor - The editor window.
+ * @returns {string} The text of the message paragraph.
+ */
+function messageOf(editor) {
+   return editor.element.innerHTML.match(/data-role="message">([^<]*)</)[1];
+}
+
+describe('the preset editor window', () => {
+   afterEach(() => {
+      vi.unstubAllGlobals();
+   });
+
+   it('Save keeps a value that changed in storage after the editor showed it', async () => {
+      /** @type {ReturnType<typeof stubFoundry>} The Foundry stand-ins. */
+      const foundry = stubFoundry(shippedPresets());
+      /** @type {object} The editor window on the torch. */
+      const editor = new (createPresetEditorClass(RenderBase))();
+      await editor.render();
+      /** @type {object} The presets after an approved agent save set the torch's dim radius to 10. */
+      const agentSaved = shippedPresets();
+      agentSaved.light[0].fields.dim = 10;
+      foundry.replace(agentSaved);
+      editor.element.typed.alpha = '0.3';
+      await click(editor, 'save');
+      expect(foundry.stored().light[0].fields.dim).toBe(10);
+      expect(foundry.set).not.toHaveBeenCalled();
+      expect(messageOf(editor).startsWith('PRESET_STALE: ')).toBe(true);
+   });
+
+   it('Save on a preset that no longer exists shows PRESET_NOT_FOUND and writes nothing', async () => {
+      /** @type {object} The shipped presets plus one GM-added light preset. */
+      const presets = shippedPresets();
+      presets.light.push({
+         name: 'blue glow',
+         fields: { ...presets.light[7].fields },
+      });
+      /** @type {ReturnType<typeof stubFoundry>} The Foundry stand-ins. */
+      const foundry = stubFoundry(presets);
+      /** @type {object} The editor window. */
+      const editor = new (createPresetEditorClass(RenderBase))();
+      await click(editor, 'select', {
+         kind: 'light',
+         name: 'blue glow',
+      });
+      foundry.replace(shippedPresets());
+      await editor.render();
+      await click(editor, 'save');
+      expect(foundry.set).not.toHaveBeenCalled();
+      expect(messageOf(editor).startsWith('PRESET_NOT_FOUND: ')).toBe(true);
+   });
+
+   it('an editor Save and a save_preset call started together both stay stored', async () => {
+      /** @type {ReturnType<typeof stubFoundry>} The Foundry stand-ins. */
+      const foundry = stubFoundry(shippedPresets());
+      /** @type {object} The editor window on the torch. */
+      const editor = new (createPresetEditorClass(RenderBase))();
+      await editor.render();
+      editor.element.typed.alpha = '0.3';
+      await Promise.all([
+         click(editor, 'save'),
+         savePresetHandler(
+            {
+               kind: 'light',
+               name: 'candle',
+               fields: ['dim=5'],
+            },
+            {
+               core: {
+                  approveChange: async () => {},
+                  stopIfCancelled: () => {},
+               },
+            },
+            {
+               readPresets: () => readPresets(),
+               writePresets: (next) => writePresets(next),
+               animationTypes: () => ANIMATIONS,
+            },
+         ),
+      ]);
+      expect(foundry.stored().light[0].fields.alpha).toBe(0.3);
+      expect(foundry.stored().light[1].fields.dim).toBe(5);
    });
 });

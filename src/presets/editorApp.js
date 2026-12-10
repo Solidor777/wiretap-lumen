@@ -2,7 +2,7 @@ import { LumenError } from '~/errors.js';
 import { LIGHT_KIND, MOOD_KIND, NONE } from '~/constants.js';
 import { LIGHT_FIELDS, MOOD_FIELDS, parseFieldList } from '~/presets/fields.js';
 import { isShipped } from '~/presets/shipped.js';
-import { findPreset, readPresets, writePresets } from '~/presets/store.js';
+import { findPreset, queuePresetChange, readPresets, writePresets } from '~/presets/store.js';
 import {
    addPreset,
    deletePreset,
@@ -198,14 +198,20 @@ export function createPresetEditorClass(base) {
       /** @type {string} The refusal of the last change, or empty after a stored change or a selection. */
       #message = '';
 
+      /** @type {Preset | undefined} The selected preset as the last render showed it; missing when it was gone. */
+      #shown;
+
       /**
        * Render the editor's HTML from the stored presets and the selection.
        * @returns {Promise<string>} The editor markup.
        */
       async _renderHTML() {
+         /** @type {Presets} The stored presets this render shows. */
+         const presets = readPresets();
+         this.#shown = findPreset(presets, this.#kind, this.#selected);
          return editorHtml(
             {
-               presets: readPresets(),
+               presets,
                kind: this.#kind,
                selected: this.#selected,
                animationTypes: Object.keys(CONFIG.Canvas.lightAnimations),
@@ -234,8 +240,10 @@ export function createPresetEditorClass(base) {
       }
 
       /**
-       * Run one editor change on the stored presets, store the result and render. A LumenError stores nothing and
-       * shows its message; any other error is not an editor rule and is thrown on.
+       * Run one editor change on the stored presets, store the result and render. The read and the write run in the
+       * preset change queue, so a save_preset call running at the same time in this browser cannot write over the
+       * change. A LumenError stores nothing and shows its message; any other error is not an editor rule and is
+       * thrown on.
        * @param {(presets: Presets) => Presets} change - The editorModel call on the stored presets.
        * @param {(next: Presets) => string} selection - The name selected after the change.
        * @returns {Promise<void>} Resolves once the window has rendered.
@@ -244,8 +252,12 @@ export function createPresetEditorClass(base) {
       async #change(change, selection) {
          try {
             /** @type {Presets} The presets after the change. */
-            const next = change(readPresets());
-            await writePresets(next);
+            const next = await queuePresetChange(async () => {
+               /** @type {Presets} The presets after the change, written before the queue moves on. */
+               const changed = change(readPresets());
+               await writePresets(changed);
+               return changed;
+            });
             this.#selected = selection(next);
             this.#message = '';
          } catch (error) {
@@ -332,7 +344,9 @@ export function createPresetEditorClass(base) {
 
       /**
        * Store the field inputs as the selected preset's fields. Each input is read as a key=value entry with the
-       * reader the tools use, so the editor refuses what an agent's fields would.
+       * reader the tools use, so the editor refuses what an agent's fields would. The save is refused when the
+       * selected preset is no longer stored, or when its stored fields differ from those the last render showed, so
+       * a Save never writes back a value that changed after the editor showed it.
        * @returns {Promise<void>} Resolves once the window has rendered.
        * @throws {Error} An error of the change that is not a LumenError.
        * @this {PresetEditor}
@@ -340,22 +354,36 @@ export function createPresetEditorClass(base) {
       static async #onSave() {
          /** @type {readonly FieldSpec[]} The fields of the selected preset's kind. */
          const table = tableOf(this.#kind);
-         /** @type {string[]} One key=value entry per field input; a checkbox gives true or false. */
-         const entries = table.map((spec) => {
-            /** @type {HTMLInputElement|HTMLSelectElement} The field's control. */
-            const control = this.element.querySelector(`[data-role="fields"] [name="${spec.key}"]`);
-            return `${spec.key}=${spec.kind === 'boolean' ? String(control.checked) : control.value}`;
-         });
          await this.#change(
-            (presets) => updatePresetFields(
-               presets,
-               this.#kind,
-               this.#selected,
-               parseFieldList(entries, table, {
-                  animationTypes: Object.keys(CONFIG.Canvas.lightAnimations),
-                  label: this.#selected,
-               }),
-            ),
+            (presets) => {
+               /** @type {Preset | undefined} The stored preset of the selected name. */
+               const current = findPreset(presets, this.#kind, this.#selected);
+               if (!current) {
+                  throw new LumenError('PRESET_NOT_FOUND', `no ${this.#kind} preset "${this.#selected}"`);
+               }
+               if (JSON.stringify(current) !== JSON.stringify(this.#shown)) {
+                  throw new LumenError(
+                     'PRESET_STALE',
+                     `preset "${this.#selected}" changed after the editor showed it; nothing was saved. Its stored `
+                        + 'fields are shown now.',
+                  );
+               }
+               /** @type {string[]} One key=value entry per field input; a checkbox gives true or false. */
+               const entries = table.map((spec) => {
+                  /** @type {HTMLInputElement|HTMLSelectElement} The field's control. */
+                  const control = this.element.querySelector(`[data-role="fields"] [name="${spec.key}"]`);
+                  return `${spec.key}=${spec.kind === 'boolean' ? String(control.checked) : control.value}`;
+               });
+               return updatePresetFields(
+                  presets,
+                  this.#kind,
+                  this.#selected,
+                  parseFieldList(entries, table, {
+                     animationTypes: Object.keys(CONFIG.Canvas.lightAnimations),
+                     label: this.#selected,
+                  }),
+               );
+            },
             () => this.#selected,
          );
       }

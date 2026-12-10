@@ -7,6 +7,28 @@ import { MODULE_ID, NONE, PRESETS_SETTING, PRESET_NAME_MAX_CHARS } from '~/const
 /** @type {RegExp} The characters a preset name may hold: a-z, 0-9, space and `-`. */
 const NAME_PATTERN = /^[a-z0-9 -]+$/;
 
+/** @type {Promise<void>} Settles when the last preset change queued in this browser has ended. */
+let changeQueue = Promise.resolve();
+
+/**
+ * Run a change that reads the stored presets and writes them back after every change queued before it in this
+ * browser has ended, whether it succeeded or failed. Foundry updates the stored value only once the server answers a
+ * write, so two changes that ran together would read the same value and the later write would drop the earlier
+ * change. Changes made in another browser are not ordered by this queue.
+ * @template T
+ * @param {() => Promise<T>} change - Reads the presets, writes them and resolves once the write is stored.
+ * @returns {Promise<T>} What the change resolves to, or its rejection.
+ */
+export function queuePresetChange(change) {
+   /** @type {Promise<T>} The change, started once the queue before it has settled. */
+   const run = changeQueue.then(change);
+   changeQueue = run.then(
+      () => {},
+      () => {},
+   );
+   return run;
+}
+
 /**
  * Read the stored presets.
  * @param {{ get: Function }} [settings] - The settings store; Foundry's `game.settings` by default.
