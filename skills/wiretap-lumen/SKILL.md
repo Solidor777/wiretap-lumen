@@ -4,7 +4,8 @@ description: Use when the user wants a Foundry VTT scene lit through Wiretap: li
 ---
 # Lighting a scene
 
-Tools (each takes optional `scene`, default the viewed scene; `level` defaults to the scene's initial level):
+Tools (all but `save_preset` take optional `scene`, default the viewed scene; `place_lights`, `find_lights` and
+`edit_lights` also take `level`, default the scene's initial level; `save_preset` takes neither):
 
 - `mcp__wiretap__wiretap-lumen__place_lights`: creates lights from a preset, your own fields, or as daylight
   through a window. Never changes an existing light.
@@ -85,7 +86,7 @@ Turn the global light off for interiors lit only by their sources: `set_mood` wi
 - Change an existing preset only when the user asks. Changing a preset never changes lights already placed; re-apply
   it with `edit_lights` `apply` when the user wants them updated.
 - Names: 1 to 40 characters from a-z, 0-9, space and "-".
-- The GM is asked to approve every save (World changes permission). Pass a `reason` the GM will read.
+- The GM may be asked to approve a save (World changes permission). Pass a `reason` the GM will read.
 
 ## Approvals
 

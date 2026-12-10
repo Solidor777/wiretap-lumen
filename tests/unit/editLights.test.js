@@ -493,6 +493,22 @@ describe('edit_lights', () => {
       expectNoWrite(two.ctx);
    });
 
+   it('move with fewer than two numbers is EDIT_INVALID and writes nothing', async () => {
+      for (const move of [
+         [250],
+         [],
+      ]) {
+         /** @type {Awaited<ReturnType<typeof run>>} The run with a short move. */
+         const short = await run({
+            lights: ['l1'],
+            move,
+         });
+         expect(short.error?.code).toBe('EDIT_INVALID');
+         expect(short.error?.message).toContain('give move as two numbers, x and y');
+         expectNoWrite(short.ctx);
+      }
+   });
+
    it('delete deletes the selected lights in one call and takes no other change', async () => {
       /** @type {Awaited<ReturnType<typeof run>>} The deleting run. */
       const deleting = await run({

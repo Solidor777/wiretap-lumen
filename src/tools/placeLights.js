@@ -127,7 +127,10 @@ function windowEnds(light, scene, walls, label) {
    /** @type {object | undefined} The wall document. */
    const wall = id === undefined ? undefined : scene.walls.get(id);
    if (!wall) {
-      throw new LumenError('WALL_NOT_FOUND', `${label}: no wall "${light.wall}" on this level`);
+      throw new LumenError(
+         'WALL_NOT_FOUND',
+         `${label}: no wall "${light.wall}": a view number is read on this level, an id on the whole scene`,
+      );
    }
    if (!isWindowWall(wall)) {
       throw new LumenError(

@@ -168,12 +168,17 @@ export function editorHtml(state, localize) {
  */
 export function createPresetEditorClass(base) {
    /**
-    * The GM's editor of the light and mood presets. It renders plain HTML and stores every change through the
-    * presets setting at once; a change that the editor rules refuse shows its message and stores nothing.
+    * The GM's editor of the light and mood presets. It renders plain HTML and stores every change through the presets
+    * setting at once; a change that the editor rules refuse shows its message and stores nothing. ApplicationV2 rules
+    * it relies on, in C:/FoundryVTT/V14/dev/foundry/client/applications/api/application.mjs: DEFAULT_OPTIONS of each
+    * class in the chain is merged in order, objects key by key (_initializeApplicationOptions, lines 437-462;
+    * #mergeApplicationOptions, lines 471-484); a click on a data-action element calls options.actions[action] with
+    * `this` the application (#onClickAction, lines 1954-1988, the call on line 1984); render calls _renderHTML, then
+    * _replaceHTML with its result (lines 560-561).
     * @extends {ApplicationV2}
     */
    class PresetEditor extends base {
-      /** @type {object} The window id, title, width and the click actions (ApplicationV2's actions convention). */
+      /** @type {object} The window id, title, width and the click actions, merged over ApplicationV2's own. */
       static DEFAULT_OPTIONS = {
          id: 'wiretap-lumen-presets',
          window: { title: 'WIRETAP_LUMEN.Editor.Title' },
