@@ -19,7 +19,8 @@ import { matchingLights } from '~/tools/findLights.js';
 /**
  * @typedef {object} EditLightsArgs
  * @property {string} [scene] - The scene id; the viewed scene when not given.
- * @property {string} [level] - The level whose view numbers `lights` uses; the initial level when not given.
+ * @property {string} [level] - The level whose view numbers `lights` uses, the initial level when not given; with
+ * `where`, the level whose lights the filters select, every level when not given.
  * @property {string[]} [lights] - The lights by view number or id.
  * @property {string[]} [where] - The filters that select the lights instead.
  * @property {'on'|'off'} [turn] - Shows or hides the lights.
@@ -263,7 +264,7 @@ export async function editLightsHandler(
    const { targets, failures } = byName
       ? await namedLights(scene, args, ctx, deps)
       : {
-         targets: (await matchingLights(scene, undefined, parseWhere(args.where), ctx, deps)).map((entry) => ({
+         targets: (await matchingLights(scene, args.level, parseWhere(args.where), ctx, deps)).map((entry) => ({
             label: entry.id,
             light: entry.light,
          })),
