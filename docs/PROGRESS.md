@@ -6,7 +6,7 @@ Wiretap numbers this milestone M26. Design: `specs/2026-12-05-wiretap-lumen-m1-l
 `plans/2026-12-10-wiretap-lumen-m1-lighting.md`. The owner's words are in the run's user's-words file, kept outside
 the repository.
 
-Status: built and tested; the final review is pending.
+Status: complete 2026-12-10. The whole-branch final review approved it with no Critical or Important finding.
 
 ### The owner's rulings
 
@@ -109,6 +109,9 @@ f. Saves from two GM browsers at once are not ordered (out of scope by design).
 g. Remaining notes: a double-click on Save may show `PRESET_STALE`; a settings write that never finishes holds later
    preset changes in that browser until a reload; a wall named by id is looked up across the whole scene, not only the
    level.
+h. "Edit presets on your instruction" is guidance only (the tool description and the guide); under World changes set
+   to Always allow, an existing preset can change with no question.
+i. The editor labels each field by its key (`darkness.min`, `globalLight.luminosity`), not a translated name.
 
 ### Known problems
 
