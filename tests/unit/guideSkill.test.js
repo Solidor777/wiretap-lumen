@@ -96,7 +96,9 @@ describe('the guide skill', () => {
 
    it('names view_scene with the lights overlay for checking the result', () => {
       expect(SKILL).toContain('mcp__wiretap__view_scene');
-      expect(SKILL).toContain('lights');
+      // The bare word "lights" is already in the lumen tool names, so the overlay is pinned in the argument form
+      // view_scene takes: an `overlays` array holding 'lights' (Wiretap's src/bridge/scripts/viewDefinitions.js).
+      expect(SKILL).toMatch(/overlays: \[[^\]]*'lights'[^\]]*\]/);
    });
 
    it('names every shipped light preset and mood', () => {
