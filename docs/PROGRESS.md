@@ -3,8 +3,8 @@
 ## M1: lighting add-on
 
 Wiretap numbers this milestone M26. Design: `specs/2026-12-05-wiretap-lumen-m1-lighting-design.md`; plan:
-`plans/2026-12-10-wiretap-lumen-m1-lighting.md`. The owner's words are in
-`C:/Users/emper/.claude/work/lumen-m26/user-words.md`.
+`plans/2026-12-10-wiretap-lumen-m1-lighting.md`. The owner's words are in the run's user's-words file, kept outside
+the repository.
 
 Status: built and tested; the final review is pending.
 
@@ -45,7 +45,7 @@ Status: built and tested; the final review is pending.
 
 ### Tests (the full run of 2026-12-10)
 
-- Unit: `npm test`, 28 test files, 243 tests, all pass.
+- Unit: `npm test`, 28 test files, 244 tests, all pass.
 - e2e: `npx playwright test`, 11 tests, all pass.
 - Wiretap's own `npm test` on `m26-approve-change`: 223 test files, 4,290 passed and 3 skipped; Wiretap's headless
   e2e: 137 passed and 1 skipped.
@@ -88,8 +88,9 @@ Choices the design left to the plan, made under the owner's authority (the plan'
 
 - The guide's frontmatter is `name: wiretap-lumen` (the plan said `name: lumen`): the test and Wiretap Markup's
   pattern use the folder name. The registered short name is `lumen`, so agents see `wiretap-lumen__lumen`.
-- The lumen e2e has 11 tests (the plan said ten): one was added in review (a preset save while the GM edits another
-  preset).
+- The lumen e2e has 11 tests (the plan said ten): the one added in review is "an approved change to a shipped preset is
+  stored" (`4d8ba07`, `tests/e2e/presets.spec.js`). The case of a preset save while the GM edits another preset is a
+  unit test (`b136fe3`, `tests/unit/savePreset.test.js`).
 - `save_preset` and the editor's writes run through one per-browser queue, `queuePresetChange` in
   `src/presets/store.js`, which the plan did not list; the editor's Save refuses with `PRESET_STALE` when the preset
   changed after the window showed it.
