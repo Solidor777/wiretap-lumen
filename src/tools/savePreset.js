@@ -2,7 +2,7 @@ import { FIELDS_MAX, LIGHT_KIND, MOOD_KIND, NONE, RESULT_BUDGET_BYTES } from '~/
 import { LumenError } from '~/errors.js';
 import { LIGHT_FIELDS, MOOD_FIELDS, checkRanges, parseFieldList } from '~/presets/fields.js';
 import { newPresetFields } from '~/presets/shipped.js';
-import { checkPresetName, findPreset, readPresets, writePresets } from '~/presets/store.js';
+import { checkPresetName, findPreset, queuePresetChange, readPresets, writePresets } from '~/presets/store.js';
 
 /**
  * @typedef {object} SavePresetDeps
@@ -73,7 +73,9 @@ function detailText(created, changed, merged) {
  * write of a Setting document is judged by Wiretap's `allowSettingWrites` gate, which is about agents changing
  * Foundry settings and has nothing to do with presets, and `ctx.core.approveChange` has already asked the GM about
  * this exact change. The stored presets are read again after the question, so a change the GM made to the same
- * preset in the editor meanwhile refuses the save and one made to another preset is kept.
+ * preset in the editor meanwhile refuses the save and one made to another preset is kept. That read, the check and
+ * the write run in the preset change queue, so a save_preset call or an editor change running at the same time in
+ * this browser cannot write over the saved preset.
  * @param {{ kind: 'light'|'mood', name: string, fields?: string[], reason?: string }} args - The tool arguments.
  * @param {{ core: { approveChange: Function, stopIfCancelled: Function } }} ctx - The Wiretap handler context.
  * @param {SavePresetDeps} [deps] - The preset reader and writer and the animation types.
@@ -135,30 +137,32 @@ export async function savePresetHandler(
       reason: args.reason,
       detail: detailText(!existing, changed, merged),
    });
-   /** @type {import('~/presets/shipped.js').Presets} The stored presets after the question. */
-   const after = deps.readPresets();
-   /** @type {import('~/presets/shipped.js').Preset | undefined} The stored preset of that name after the question. */
-   const current = findPreset(after, args.kind, name);
-   if (JSON.stringify(current) !== JSON.stringify(existing)) {
-      throw new LumenError(
-         'PRESET_STALE',
-         `preset "${name}" changed while the GM was asked; nothing was saved. Call again.`,
-      );
-   }
-   ctx.core.stopIfCancelled();
-   /** @type {import('~/presets/shipped.js').Preset} The saved preset. */
-   const saved = {
-      name,
-      fields: merged,
-   };
-   /** @type {number} Where the preset sits in its kind's list, or -1 for a new one. */
-   const index = after[args.kind].indexOf(current);
-   if (index < 0) {
-      after[args.kind].push(saved);
-   } else {
-      after[args.kind][index] = saved;
-   }
-   await deps.writePresets(after);
+   await queuePresetChange(async () => {
+      /** @type {import('~/presets/shipped.js').Presets} The stored presets after the question. */
+      const after = deps.readPresets();
+      /** @type {import('~/presets/shipped.js').Preset | undefined} The preset of that name after the question. */
+      const current = findPreset(after, args.kind, name);
+      if (JSON.stringify(current) !== JSON.stringify(existing)) {
+         throw new LumenError(
+            'PRESET_STALE',
+            `preset "${name}" changed while the GM was asked; nothing was saved. Call again.`,
+         );
+      }
+      ctx.core.stopIfCancelled();
+      /** @type {import('~/presets/shipped.js').Preset} The saved preset. */
+      const saved = {
+         name,
+         fields: merged,
+      };
+      /** @type {number} Where the preset sits in its kind's list, or -1 for a new one. */
+      const index = after[args.kind].indexOf(current);
+      if (index < 0) {
+         after[args.kind].push(saved);
+      } else {
+         after[args.kind][index] = saved;
+      }
+      await deps.writePresets(after);
+   });
    return {
       kind: args.kind,
       name,

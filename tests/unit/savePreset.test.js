@@ -359,3 +359,47 @@ describe('save_preset', () => {
       expect(deps.writePresets).not.toHaveBeenCalled();
    });
 });
+
+describe('save_preset saves that overlap', () => {
+   it('two saves of different presets started together both stay stored', async () => {
+      /** @type {object} The stored presets; a write replaces them once it resolves. */
+      let stored = shippedPresets();
+      /** @type {object} The handler context; every question is answered at once. */
+      const ctx = {
+         core: {
+            approveChange: vi.fn(async () => {}),
+            stopIfCancelled: vi.fn(),
+         },
+      };
+      /** @type {object} Fakes whose write stores the value only after a timer turn, as a server answer would. */
+      const deps = {
+         readPresets: () => structuredClone(stored),
+         writePresets: async (presets) => {
+            await new Promise((resolve) => {
+               setTimeout(resolve, 0);
+            });
+            stored = structuredClone(presets);
+         },
+         animationTypes: () => ['torch'],
+      };
+      /** @type {object[]} The two tool results. */
+      const results = await Promise.all([
+         savePresetHandler({
+            kind: 'light',
+            name: 'torch',
+            fields: ['dim=9'],
+         }, ctx, deps),
+         savePresetHandler({
+            kind: 'light',
+            name: 'candle',
+            fields: ['dim=5'],
+         }, ctx, deps),
+      ]);
+      expect(results.map((result) => result.changed)).toEqual([
+         ['dim'],
+         ['dim'],
+      ]);
+      expect(stored.light.find((preset) => preset.name === 'torch').fields.dim).toBe(9);
+      expect(stored.light.find((preset) => preset.name === 'candle').fields.dim).toBe(5);
+   });
+});
