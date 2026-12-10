@@ -16,18 +16,19 @@ function codeOf(fn) {
 }
 
 /**
- * Build a scene with two levels whose collection order is not their id order, and an environment viewing it.
+ * Build a scene with two levels whose collection order is not their id order and whose initial level is the second
+ * in that order, and an environment viewing it.
  * @returns {{ scene: object, other: object, env: object }} The viewed scene, a second scene and the environment.
  */
 function makeWorld() {
-   /** @type {object} The initial level. */
+   /** @type {object} The first level in collection order. */
    const ground = { id: 'Lb' };
-   /** @type {object} The second level. */
+   /** @type {object} The initial level, second in collection order. */
    const upper = { id: 'La' };
    /** @type {object} The viewed scene. */
    const scene = {
       id: 'S1',
-      initialLevel: ground,
+      initialLevel: upper,
       levels: new Map([
          [
             'Lb',
@@ -78,8 +79,8 @@ describe('scene target', () => {
    it('resolveLevel defaults to the initial level and refuses an unknown id with LEVEL_NOT_FOUND', () => {
       /** @type {object} The viewed scene. */
       const scene = makeWorld().scene;
-      expect(resolveLevel(scene, undefined)).toBe(scene.levels.get('Lb'));
-      expect(resolveLevel(scene, 'La')).toBe(scene.levels.get('La'));
+      expect(resolveLevel(scene, undefined)).toBe(scene.levels.get('La'));
+      expect(resolveLevel(scene, 'Lb')).toBe(scene.levels.get('Lb'));
       expect(codeOf(() => resolveLevel(scene, 'nope'))).toBe('LEVEL_NOT_FOUND');
    });
 
