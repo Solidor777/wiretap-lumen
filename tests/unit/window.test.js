@@ -172,4 +172,14 @@ describe('window', () => {
          dim: 3,
       });
    });
+
+   it('windowRadii keeps the preset ratio for a given dim', () => {
+      expect(windowRadii(10, {
+         bright: 2,
+         dim: 4,
+      }, 2)).toEqual({
+         bright: 1,
+         dim: 2,
+      });
+   });
 });

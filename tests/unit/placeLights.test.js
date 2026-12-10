@@ -461,6 +461,46 @@ describe('place_lights', () => {
       expect(data[0].config.dim).toBe(30);
    });
 
+   it('a window dim from fields keeps the preset ratio of bright to dim', async () => {
+      /** @type {object[]} The created data. */
+      const data = await placedData({
+         lights: [
+            {
+               wall: 'w1',
+               fields: ['dim=2'],
+            },
+         ],
+      }, {
+         wall: {
+            c: [
+               100,
+               100,
+               1100,
+               100,
+            ],
+         },
+      });
+      expect(data[0].config.bright).toBe(5);
+      expect(data[0].config.dim).toBe(10);
+   });
+
+   it('a window bright from fields wins over the preset ratio', async () => {
+      /** @type {object[]} The created data. */
+      const data = await placedData({
+         lights: [
+            {
+               wall: 'w1',
+               fields: [
+                  'dim=2',
+                  'bright=0.5',
+               ],
+            },
+         ],
+      });
+      expect(data[0].config.bright).toBe(2.5);
+      expect(data[0].config.dim).toBe(10);
+   });
+
    it('refuses a segment with no inside point with ROOM_SIDE_NEEDED', async () => {
       /** @type {Error & { code?: string }} The refusal. */
       const error = await refusal({
