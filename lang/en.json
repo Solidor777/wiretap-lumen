@@ -1,3 +1,23 @@
 {
-   "WIRETAP_LUMEN": {}
+   "WIRETAP_LUMEN": {
+      "Menu": {
+         "Name": "Lighting presets",
+         "Label": "Edit presets",
+         "Hint":
+         "Light and mood presets the agent places with. Changing a preset does not change lights already placed."
+      },
+      "Editor": {
+         "Title": "Wiretap Lumen presets",
+         "Lights": "Light presets",
+         "Moods": "Mood presets",
+         "NewName": "New name",
+         "Add": "Add",
+         "Duplicate": "Duplicate",
+         "Rename": "Rename",
+         "Delete": "Delete",
+         "Reset": "Reset to default",
+         "Save": "Save",
+         "Shipped": "Shipped preset"
+      }
+   }
 }
