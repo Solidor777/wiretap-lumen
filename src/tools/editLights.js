@@ -249,6 +249,9 @@ export async function editLightsHandler(
    if (args.delete !== true && !changes) {
       throw new LumenError('EDIT_INVALID', 'give a change: turn, apply, move, fields or delete');
    }
+   if (args.move !== undefined && args.move.length !== 2) {
+      throw new LumenError('EDIT_INVALID', 'give move as two numbers, x and y');
+   }
    /** @type {object | undefined} The light preset to re-apply. */
    const preset = args.apply === undefined ? undefined : findPreset(deps.readPresets(), LIGHT_KIND, args.apply);
    if (args.apply !== undefined && preset === undefined) {
