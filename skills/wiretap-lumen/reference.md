@@ -73,7 +73,8 @@ end, is `CURSOR_INVALID`: call again without it.
 ## Results
 
 - `place_lights`: `{ lights: [{ id, number }] }` in the order given; `number` is the view number (`l4`).
-- `find_lights` row: `{ number, id, level, at: [x, y], preset, on, darkness: [min, max] }`; `preset` null for none.
+- `find_lights` row: `{ number, id, level, at: [x, y], preset, on, darkness: [min, max] }`; `preset` null for none;
+  `number` is that light's view number on the row's `level` only.
 - `edit_lights`: `{ matched, changed, deleted, failures }`; a failure row is `{ light, code, text }` with code
   `LIGHT_NOT_FOUND` (no such id or number) or `FIELD_INVALID` (the fields leave that light's darkness range
   inverted). The other lights are still changed.
@@ -84,7 +85,9 @@ end, is `CURSOR_INVALID`: call again without it.
 
 Exactly one of `lights` and `where` (`SELECTION_INVALID`). At least one change; `delete` with no other change;
 `move` names one light (`EDIT_INVALID`). `apply` writes every field of the preset, then `fields` over it; without
-`apply`, `fields` change only their keys. A light named twice counts once.
+`apply`, `fields` change only their keys. A light named twice counts once. View numbers in `lights` are read on
+`level` (the initial level when not given); each level numbers its lights apart, so `l3` from another level's row
+or view can name a different light there. Pass that row's `level` with its numbers, or pass ids.
 
 ## Codes
 

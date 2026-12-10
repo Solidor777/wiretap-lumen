@@ -11,7 +11,9 @@ Tools (each takes optional `scene`, default the viewed scene; `level` defaults t
 - `mcp__wiretap__wiretap-lumen__find_lights`: lists lights with their view numbers, preset, on or off and darkness
   range; `where` filters; pages with `cursor`. Without `level`, every level.
 - `mcp__wiretap__wiretap-lumen__edit_lights`: changes the lights you name (`lights`: ids or view numbers `l3`) or
-  filter (`where`): `turn` on or off, `apply` a preset, `move` one light, `fields`, or `delete`.
+  filter (`where`): `turn` on or off, `apply` a preset, `move` one light, `fields`, or `delete`. A view number
+  belongs to one level and is read on `level` (the initial level if none): pass the `level` of the `find_lights` row
+  or view the number came from, or pass ids.
 - `mcp__wiretap__wiretap-lumen__set_mood`: sets the scene's darkness and environment from a `mood` preset or
   `fields`; `globalLight` true or false switches the global light.
 - `mcp__wiretap__wiretap-lumen__save_preset`: adds or changes a light or mood preset after the GM approves it.
