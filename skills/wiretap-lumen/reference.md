@@ -50,7 +50,7 @@ match all of them. A bad entry is `WHERE_INVALID`.
 - `state=on` or `state=off`: off is a hidden light.
 - `animation=<type>` or `animation=none`.
 
-`edit_lights` with `where` looks at every level of the scene.
+`edit_lights` with `where` and no `level` looks at every level of the scene; with `level`, that level only.
 
 ## Windows
 
