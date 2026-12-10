@@ -330,6 +330,17 @@ describe('edit_lights', () => {
       expect(result.matched).toBe(3);
    });
 
+   it('a filter with a level selects only that level\'s lights', async () => {
+      /** @type {Awaited<ReturnType<typeof run>>} The run. */
+      const { ctx, result } = await run({
+         level: LEVEL_2,
+         where: ['state=on'],
+         turn: 'off',
+      });
+      expect(updatesOf(ctx).map((update) => update.uuid)).toEqual([UUID_C]);
+      expect(result.matched).toBe(1);
+   });
+
    it('apply re-applies every preset field and sets the flag, leaving position, levels, elevation and hidden',
       async () => {
          /** @type {Awaited<ReturnType<typeof run>>} The run. */
