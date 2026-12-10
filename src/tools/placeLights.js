@@ -207,10 +207,11 @@ function lightData(light, label, { scene, level, walls, presets, animationTypes 
       });
       /** @type {{ x: number, y: number, rotation: number, lengthSpaces: number }} The window placement. */
       const placed = windowPlacement(a, b, normal, scene.grid.size);
-      /** @type {{ bright: number, dim: number }} The radii the window's length gives. */
-      const radii = windowRadii(placed.lengthSpaces, values);
+      // The ratio comes from the preset alone, so a dim given in fields does not change it.
+      /** @type {{ bright: number, dim: number }} The radii the window's length or the given dim gives. */
+      const radii = windowRadii(placed.lengthSpaces, lightValues(preset, {}, label), overrides.dim);
       values.bright = overrides.bright ?? radii.bright;
-      values.dim = overrides.dim ?? radii.dim;
+      values.dim = radii.dim;
       checkRanges(values, label);
       place = {
          x: placed.x,

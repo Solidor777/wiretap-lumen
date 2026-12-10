@@ -116,15 +116,16 @@ export function windowPlacement(a, b, normal, gridSize) {
 }
 
 /**
- * Size a window's daylight: the dim radius grows with the window's length, and the bright radius keeps the preset's
- * ratio of bright to dim.
+ * Size a window's daylight: the dim radius grows with the window's length unless one is given, and the bright radius
+ * keeps the preset's ratio of bright to dim.
  * @param {number} lengthSpaces - The window's length in grid spaces.
- * @param {{ bright: number, dim: number }} values - The light values the ratio comes from, in grid spaces.
+ * @param {{ bright: number, dim: number }} values - The preset's light values the ratio comes from, in grid spaces.
+ * @param {number} [givenDim] - A dim radius in grid spaces that replaces the one the window's length gives.
  * @returns {{ bright: number, dim: number }} The radii in grid spaces, rounded to two places.
  */
-export function windowRadii(lengthSpaces, values) {
+export function windowRadii(lengthSpaces, values, givenDim) {
    /** @type {number} The dim radius. */
-   const dim = round2(lengthSpaces * WINDOW_DEPTH_PER_LENGTH);
+   const dim = round2(givenDim ?? (lengthSpaces * WINDOW_DEPTH_PER_LENGTH));
    return {
       bright: values.dim > 0 ? round2(dim * values.bright / values.dim) : 0,
       dim,
