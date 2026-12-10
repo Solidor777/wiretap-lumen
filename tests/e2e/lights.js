@@ -60,7 +60,7 @@ export async function readLights(page, sceneId) {
 
 /**
  * Create a wall that blocks sight and sound normally (sense type 20, `CONST.EDGE_SENSE_TYPES.NORMAL`,
- * FV/common/constants.mjs:1446), with the given ends, direction, movement and light restriction.
+ * FV/common/constants.mjs:1460), with the given ends, direction, movement and light restriction.
  * @param {import('@playwright/test').Page} page - The logged-in GM page.
  * @param {string} sceneId - The id of the scene that receives the wall.
  * @param {object} wall - The wall to create.
