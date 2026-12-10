@@ -201,6 +201,38 @@ test.describe('wiretap-lumen presets', () => {
       expect(await torchDim(page)).toBe(8);
    });
 
+   test('an approved change to a shipped preset is stored', async ({ page }) => {
+      await useHumanEndpoint(page);
+      await setSetting(page, 'wiretap', 'worldChanges', 'ask');
+      /** @type {Awaited<ReturnType<typeof callTool>>} The save, answered with Approve this request. */
+      const saved = await answerWindow(
+         page,
+         callTool(client, 'wiretap-lumen__save_preset', {
+            kind: 'light',
+            name: 'torch',
+            fields: ['dim=9'],
+            reason: REASON,
+         }),
+         APPROVE,
+         async (window) => {
+            /** @type {import('@playwright/test').Locator} The World changes row. */
+            const row = window.locator('[data-row="world.change"]');
+            await expect(row).toContainText('torch', { timeout: POLL_MS });
+            await expect(row).toContainText('Light preset', { timeout: POLL_MS });
+            await expect(window.locator('.wiretap-approval__detail')).toHaveText('Changes: dim=9', {
+               timeout: POLL_MS,
+            });
+         },
+      );
+      expect(saved.json, saved.text).toEqual({
+         kind: 'light',
+         name: 'torch',
+         created: false,
+         changed: ['dim'],
+      });
+      expect(await torchDim(page)).toBe(9);
+   });
+
    test('the preset editor saves and resets a preset', async ({ page }) => {
       await page.evaluate(() => new (game.settings.menus.get('wiretap-lumen.presetEditor').type)().render({
          force: true,
