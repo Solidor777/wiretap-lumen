@@ -279,6 +279,38 @@ describe('save_preset', () => {
       expect(deps.writePresets).not.toHaveBeenCalled();
    });
 
+   it('a save while the GM changed a different preset keeps the GM\'s change', async () => {
+      /** @type {object} The presets after the GM changed the candle's dim radius in the editor. */
+      const candleChanged = shippedPresets();
+      candleChanged.light[1].fields.dim = 3;
+      /** @type {Harness} The fakes. */
+      const { calls, ctx, deps } = makeHarness([
+         shippedPresets(),
+         candleChanged,
+      ]);
+      /** @type {object} The tool result. */
+      const result = await savePresetHandler({
+         kind: 'light',
+         name: 'torch',
+         fields: ['dim=9'],
+      }, ctx, deps);
+      expect(result).toEqual({
+         kind: 'light',
+         name: 'torch',
+         created: false,
+         changed: ['dim'],
+      });
+      expect(calls).toEqual([
+         'ask',
+         'stop',
+         'write',
+      ]);
+      /** @type {object} The presets the save should write: the GM's candle change and the agent's torch change. */
+      const expected = structuredClone(candleChanged);
+      expected.light[0].fields.dim = 9;
+      expect(deps.writePresets.mock.calls[0][0]).toEqual(expected);
+   });
+
    it('a cancelled call writes nothing', async () => {
       /** @type {Harness} The fakes. */
       const { ctx, deps } = makeHarness();
