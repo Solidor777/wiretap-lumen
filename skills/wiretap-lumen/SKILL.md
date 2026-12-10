@@ -17,7 +17,7 @@ Tools (all but `save_preset` take optional `scene`, default the viewed scene; `p
   or view the number came from, or pass ids.
 - `mcp__wiretap__wiretap-lumen__set_mood`: sets the scene's darkness and environment from a `mood` preset or
   `fields`; `globalLight` true or false switches the global light.
-- `mcp__wiretap__wiretap-lumen__save_preset`: adds or changes a light or mood preset after the GM approves it.
+- `mcp__wiretap__wiretap-lumen__save_preset`: adds or changes a light or mood preset; the GM may be asked to approve it.
 
 Positions are scene pixels, the numbers in the view's margin labels (the canvas including its padding). Radii
 (`bright`, `dim`) are grid spaces on every scene: a torch is 4 bright and 8 dim. Fields are `key=value` strings,
