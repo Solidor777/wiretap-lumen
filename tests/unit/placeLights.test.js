@@ -47,19 +47,33 @@ function lightId(index) {
 }
 
 /**
- * The light view numbers the fake core returns: l1 to l5 for the first five created ids.
+ * The id of the light the GM placed by hand before the call; the fake scene holds it.
+ * @type {string}
+ */
+const GM_LIGHT_ID = 'GMLIGHT000000001';
+
+/**
+ * The light view numbers the fake core returns, in Foundry's creation order: the GM's light is l1, so the first five
+ * created ids are l2 to l6. A handler that reports numbers by position instead of looking each created id up reports
+ * the GM's l1.
  * @type {{ label: string, id: string }[]}
  */
 const LIGHT_NUMBERS = [
-   0,
-   1,
-   2,
-   3,
-   4,
-].map((index) => ({
-   label: `l${index + 1}`,
-   id: lightId(index),
-}));
+   {
+      label: 'l1',
+      id: GM_LIGHT_ID,
+   },
+   ...[
+      0,
+      1,
+      2,
+      3,
+      4,
+   ].map((index) => ({
+      label: `l${index + 2}`,
+      id: lightId(index),
+   })),
+];
 
 /**
  * Build a fake wall document along y = 100 from x = 100 to x = 300.
@@ -104,7 +118,12 @@ function setup({ distance = 5, wall = {} } = {}) {
             makeWall(wall),
          ],
       ]),
-      lights: new Map(),
+      lights: new Map([
+         [
+            GM_LIGHT_ID,
+            { id: GM_LIGHT_ID },
+         ],
+      ]),
    };
    /** @type {object} The fake level. */
    const level = {
@@ -232,7 +251,7 @@ describe('place_lights', () => {
          lights: [
             {
                id: lightId(0),
-               number: 'l1',
+               number: 'l2',
             },
          ],
       });
@@ -562,15 +581,15 @@ describe('place_lights', () => {
          lights: [
             {
                id: lightId(0),
-               number: 'l1',
-            },
-            {
-               id: lightId(1),
                number: 'l2',
             },
             {
-               id: lightId(2),
+               id: lightId(1),
                number: 'l3',
+            },
+            {
+               id: lightId(2),
+               number: 'l4',
             },
          ],
       });
