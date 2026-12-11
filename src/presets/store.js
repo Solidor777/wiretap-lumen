@@ -1,5 +1,5 @@
 import { LumenError } from '~/errors.js';
-import { MODULE_ID, NONE, PRESETS_SETTING, PRESET_NAME_MAX_CHARS } from '~/constants.js';
+import { MODULE_ID, NONE, PRESETS_SETTING, PRESET_CHANGE_TIMEOUT_MS, PRESET_NAME_MAX_CHARS } from '~/constants.js';
 
 /** @typedef {import('~/presets/shipped.js').Preset} Preset */
 /** @typedef {import('~/presets/shipped.js').Presets} Presets */
@@ -11,17 +11,48 @@ const NAME_PATTERN = /^[a-z0-9 -]+$/;
 let changeQueue = Promise.resolve();
 
 /**
+ * Run a change and fail it when it has not ended within `PRESET_CHANGE_TIMEOUT_MS`, so a settings write the server
+ * never answers does not hold the queue. The change itself is not stopped: its write may still be stored later.
+ * @template T
+ * @param {() => Promise<T>} change - Reads the presets, writes them and resolves once the write is stored.
+ * @returns {Promise<T>} What the change resolves to, or its rejection, or the timeout.
+ * @throws {LumenError} PRESET_SAVE_TIMEOUT when the change has not ended in time.
+ */
+function runWithTimeout(change) {
+   /** @type {number | undefined} The timer that fails the change. */
+   let timer;
+   /** @type {Promise<never>} Rejects once the time is up. */
+   const timeout = new Promise((resolve, reject) => {
+      timer = setTimeout(() => {
+         reject(new LumenError(
+            'PRESET_SAVE_TIMEOUT',
+            `the preset change did not finish within ${PRESET_CHANGE_TIMEOUT_MS / 1000} seconds; it may still be `
+               + 'stored later',
+         ));
+      }, PRESET_CHANGE_TIMEOUT_MS);
+   });
+   return Promise.race([
+      change(),
+      timeout,
+   ]).finally(() => {
+      clearTimeout(timer);
+   });
+}
+
+/**
  * Run a change that reads the stored presets and writes them back after every change queued before it in this
- * browser has ended, whether it succeeded or failed. Foundry updates the stored value only once the server answers a
- * write, so two changes that ran together would read the same value and the later write would drop the earlier
- * change. Changes made in another browser are not ordered by this queue.
+ * browser has ended, whether it succeeded, failed or timed out. Foundry updates the stored value only once the server
+ * answers a write, so two changes that ran together would read the same value and the later write would drop the
+ * earlier change. A change still running after `PRESET_CHANGE_TIMEOUT_MS` fails with PRESET_SAVE_TIMEOUT and the
+ * next change starts. Changes made in another browser are not ordered by this queue.
  * @template T
  * @param {() => Promise<T>} change - Reads the presets, writes them and resolves once the write is stored.
  * @returns {Promise<T>} What the change resolves to, or its rejection.
+ * @throws {LumenError} PRESET_SAVE_TIMEOUT when the change has not ended in time.
  */
 export function queuePresetChange(change) {
    /** @type {Promise<T>} The change, started once the queue before it has settled. */
-   const run = changeQueue.then(change);
+   const run = changeQueue.then(() => runWithTimeout(change));
    changeQueue = run.then(
       () => {},
       () => {},
