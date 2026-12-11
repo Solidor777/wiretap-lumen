@@ -55,7 +55,7 @@ match all of them. A bad entry is `WHERE_INVALID`.
 ## Windows
 
 1. Window test (a `wall`): the wall blocks movement and its light setting is none, limited or proximity, else
-   `WALL_NOT_WINDOW`. A wall number (`w3`) is read from the level's view numbers, other text is a wall id; none is
+   `WALL_NOT_WINDOW`. A wall number (`w3`) or a wall id must name a wall on the chosen level, else
    `WALL_NOT_FOUND`. A `window` segment needs four finite numbers and two different ends (`LIGHT_INVALID`).
 2. The room side: the inside point `at` first (a point on the window line is `LIGHT_INVALID`); then a one-sided
    wall's direction (the side sight passes from); else `ROOM_SIDE_NEEDED`.
@@ -99,6 +99,7 @@ or view can name a different light there. Pass that row's `level` with its numbe
 | `PRESET_NOT_FOUND` | Use a preset that exists; the GM may have renamed or deleted it |
 | `PRESET_NAME_INVALID` | Use a name of a-z, 0-9, space and "-", 1 to 40 characters, not `none` |
 | `PRESET_STALE` | The GM edited the preset while asked; call again |
+| `PRESET_SAVE_TIMEOUT` | Over 10 seconds; it may still land. Wait, call again: `changed: []` means it landed |
 | `WALL_NOT_FOUND`, `WALL_NOT_WINDOW` | View the walls again; use a window wall or a `window` segment |
 | `ROOM_SIDE_NEEDED` | Call again with `at`, a point inside the room |
 | `SELECTION_INVALID`, `EDIT_INVALID` | Fix the arguments as the message says |

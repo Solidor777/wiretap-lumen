@@ -43,8 +43,8 @@ filter you pass). Every light is plain Foundry light data: the GM can edit it in
 
 A window light is a cone of daylight from the window into the room. Give one of:
 
-- `wall`: a window wall, by its view number from `overlays: ['walls']` (`w12`) or its id. A window wall blocks
-  movement and lets light through.
+- `wall`: a window wall on the chosen level, by its view number from `overlays: ['walls']` (`w12`) or its id. A
+  window wall blocks movement and lets light through.
 - `window`: [x1, y1, x2, y2], the two ends of a window you read in the art, when no wall marks it.
 
 Then which side is the room: `at` is a point inside the room, and always wins. Without `at`, a one-sided wall's
