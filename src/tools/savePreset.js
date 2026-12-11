@@ -82,8 +82,9 @@ function detailText(created, changed, merged) {
  * @returns {Promise<{ kind: string, name: string, created: boolean, changed: string[] }>} The preset saved, whether
  * it is new and the field keys that changed, in table order.
  * @throws {LumenError} PRESET_NAME_INVALID for a bad name, FIELD_INVALID for a bad field or a broken darkness range,
- * PRESET_STALE when the preset changed while the GM was asked. Errors of `ctx.core` (APPROVAL_DENIED,
- * APPROVAL_STALE, GATE_DENIED, ARGS_INVALID) pass through unchanged.
+ * PRESET_STALE when the preset changed while the GM was asked, PRESET_SAVE_TIMEOUT when the write has not ended
+ * within 10 seconds. Errors of `ctx.core` (APPROVAL_DENIED, APPROVAL_STALE, GATE_DENIED, ARGS_INVALID) pass through
+ * unchanged.
  */
 export async function savePresetHandler(
    args,
