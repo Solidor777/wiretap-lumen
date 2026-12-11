@@ -264,13 +264,16 @@ export function createPresetEditorClass(base) {
        * Run one editor change on the stored presets, store the result and render. The read and the write run in the
        * preset change queue, so a save_preset call running at the same time in this browser cannot write over the
        * change. A LumenError stores nothing and shows its message; any other error is not an editor rule and is
-       * thrown on.
+       * thrown on. Only the Save's own change clears the Save-running flag, before its render, so an action queued
+       * ahead of the Save and ending first still draws Save disabled.
        * @param {(presets: Presets) => Presets} change - The editorModel call on the stored presets.
        * @param {(next: Presets) => string} selection - The name selected after the change.
+       * @param {boolean} [endsSave=false] - Whether this change is a Save, which clears the Save-running flag when it
+       * ends.
        * @returns {Promise<void>} Resolves once the window has rendered.
        * @throws {Error} An error of the change that is not a LumenError.
        */
-      async #change(change, selection) {
+      async #change(change, selection, endsSave = false) {
          try {
             /** @type {Presets} The presets after the change. */
             const next = await queuePresetChange(async () => {
@@ -287,7 +290,9 @@ export function createPresetEditorClass(base) {
             }
             this.#message = error.message;
          } finally {
-            this.#saving = false;
+            if (endsSave) {
+               this.#saving = false;
+            }
          }
          await this.render();
       }
@@ -416,6 +421,7 @@ export function createPresetEditorClass(base) {
                   );
                },
                () => this.#selected,
+               true,
             );
          } finally {
             target.disabled = false;
