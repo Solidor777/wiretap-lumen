@@ -107,9 +107,8 @@ The tools write through Wiretap, so Wiretap's permission settings apply to them:
   default). Wiretap asks once for a whole `edit_lights` call. `edit_lights` and `set_mood` pass a `reason` that the
   approval window shows.
 - A preset save (`save_preset`) falls under **World changes**: the window names the preset, its kind, the changed fields
-  and the reason. **Approve for this turn** grants World changes to the agent's connection for that turn, so it also
-  covers world document changes the agent makes in that turn, and an earlier grant for world documents covers a preset
-  save.
+  and the reason. **Approve for this turn** on a preset save covers only this add-on's later preset saves in that turn,
+  not world document changes; and a turn grant for world document changes does not cover a preset save.
 - When the GM edits a preset in the editor while a save is waiting for approval, the save is refused with
   `PRESET_STALE` and nothing is written.
 - The preset editor writes as the GM directly and asks nothing.
@@ -123,7 +122,11 @@ The tools write through Wiretap, so Wiretap's permission settings apply to them:
 - The fields are the preset fields plus `rotation`; other Foundry light fields (luminosity, attenuation, coloration,
   priority and the like) are left at Foundry's values and edited in Foundry.
 - View numbers belong to one level: pass the level a number came from, or ids.
-- Preset saves made in two GM browsers at the same time are not ordered; within one browser they are.
+- Preset saves made in two GM browsers at the same time are not ordered; within one browser they are. When two GMs
+  save presets in the same instant from different browsers, one change can be lost.
+- A preset save that has not finished after 10 seconds fails with `PRESET_SAVE_TIMEOUT` and the next save starts; the
+  late write may still be stored.
+- The editor's **Save** button is disabled while a save runs.
 - There is no automatic light finder: the agent reads the map art.
 
 ## Development
