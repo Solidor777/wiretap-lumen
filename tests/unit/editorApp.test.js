@@ -398,6 +398,48 @@ describe('the preset editor window', () => {
       expect('disabled' in actionButton(editor.element.innerHTML, 'save')).toBe(false);
    });
 
+   it('a Save queued behind an Add or a Duplicate stores the edits of the preset selected at the click', async () => {
+      for (const action of [
+         'add',
+         'duplicate',
+      ]) {
+         /** @type {ReturnType<typeof stubFoundry>} The Foundry stand-ins. */
+         const foundry = stubFoundry(shippedPresets());
+         /** @type {() => void} Lets the held write of the earlier action land. */
+         let release;
+         /** @type {Promise<void>} Settles when the test releases the earlier action's write. */
+         const held = new Promise((resolve) => {
+            release = resolve;
+         });
+         foundry.set.mockImplementationOnce(async (moduleId, key, value) => {
+            await held;
+            foundry.replace(structuredClone(value));
+         });
+         /** @type {object} The editor window on the torch. */
+         const editor = new (createPresetEditorClass(RenderBase))();
+         await editor.render();
+         editor.element.typed.newName = 'blue glow';
+         /** @type {Promise<void>} The earlier action, whose write the queue holds ahead of the Save. */
+         const earlier = click(editor, action);
+         editor.element.typed.alpha = '0.3';
+         /** @type {Promise<void>} The Save of the torch, waiting in the queue behind the earlier action. */
+         const saving = click(editor, 'save');
+         release();
+         await Promise.all([
+            earlier,
+            saving,
+         ]);
+         /** @type {object} The stored presets after both actions. */
+         const stored = foundry.stored();
+         expect(stored.light[0].fields.alpha, action).toBe(0.3);
+         expect(stored.light.at(-1).name, action).toBe('blue glow');
+         expect(stored.light.at(-1).fields.alpha, action).toBe(shippedPresets().light[action === 'add' ? 7 : 0]
+            .fields.alpha);
+         expect(messageOf(editor), action).toBe('');
+         vi.unstubAllGlobals();
+      }
+   });
+
    it('enables Save again when the save is refused', async () => {
       /** @type {ReturnType<typeof stubFoundry>} The Foundry stand-ins. */
       const foundry = stubFoundry(shippedPresets());

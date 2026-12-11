@@ -377,7 +377,9 @@ export function createPresetEditorClass(base) {
        * a Save never writes back a value that changed after the editor showed it. The clicked button is disabled at
        * once and every render while the save runs disables Save, so a second click does nothing: a browser dispatches
        * no click to a disabled button (HTML Living Standard, "Enabling and disabling form controls: the disabled
-       * attribute"). The button is enabled again when the save ends, stored, refused or failed.
+       * attribute"). The button is enabled again when the save ends, stored, refused or failed. The selection, the
+       * shown preset and the field inputs are read at the click, because an action queued ahead of the Save renders
+       * another selection before the Save's change runs.
        * @param {PointerEvent} event - The click.
        * @param {HTMLButtonElement} target - The clicked Save button.
        * @returns {Promise<void>} Resolves once the window has rendered.
@@ -385,38 +387,49 @@ export function createPresetEditorClass(base) {
        * @this {PresetEditor}
        */
       static async #onSave(event, target) {
+         /** @type {'light'|'mood'} The kind of the preset selected at the click. */
+         const kind = this.#kind;
+         /** @type {string} The name of the preset selected at the click. */
+         const selected = this.#selected;
+         /** @type {Preset | undefined} The selected preset as the last render before the click showed it. */
+         const shown = this.#shown;
          /** @type {readonly FieldSpec[]} The fields of the selected preset's kind. */
-         const table = tableOf(this.#kind);
+         const table = tableOf(kind);
+         /**
+          * @type {string[]} One key=value entry per field input at the click; a checkbox gives true or false. A render
+          * of a preset that was gone shows no field inputs, and the Save of it is refused before the entries are read.
+          */
+         const entries = shown
+            ? table.map((spec) => {
+               /** @type {HTMLInputElement|HTMLSelectElement} The field's control. */
+               const control = this.element.querySelector(`[data-role="fields"] [name="${spec.key}"]`);
+               return `${spec.key}=${spec.kind === 'boolean' ? String(control.checked) : control.value}`;
+            })
+            : [];
          this.#saving = true;
          target.disabled = true;
          try {
             await this.#change(
                (presets) => {
                   /** @type {Preset | undefined} The stored preset of the selected name. */
-                  const current = findPreset(presets, this.#kind, this.#selected);
+                  const current = findPreset(presets, kind, selected);
                   if (!current) {
-                     throw new LumenError('PRESET_NOT_FOUND', `no ${this.#kind} preset "${this.#selected}"`);
+                     throw new LumenError('PRESET_NOT_FOUND', `no ${kind} preset "${selected}"`);
                   }
-                  if (JSON.stringify(current) !== JSON.stringify(this.#shown)) {
+                  if (JSON.stringify(current) !== JSON.stringify(shown)) {
                      throw new LumenError(
                         'PRESET_STALE',
-                        `preset "${this.#selected}" changed after the editor showed it; nothing was saved. Its stored `
+                        `preset "${selected}" changed after the editor showed it; nothing was saved. Its stored `
                            + 'fields are shown now.',
                      );
                   }
-                  /** @type {string[]} One key=value entry per field input; a checkbox gives true or false. */
-                  const entries = table.map((spec) => {
-                     /** @type {HTMLInputElement|HTMLSelectElement} The field's control. */
-                     const control = this.element.querySelector(`[data-role="fields"] [name="${spec.key}"]`);
-                     return `${spec.key}=${spec.kind === 'boolean' ? String(control.checked) : control.value}`;
-                  });
                   return updatePresetFields(
                      presets,
-                     this.#kind,
-                     this.#selected,
+                     kind,
+                     selected,
                      parseFieldList(entries, table, {
                         animationTypes: Object.keys(CONFIG.Canvas.lightAnimations),
-                        label: this.#selected,
+                        label: selected,
                      }),
                   );
                },
