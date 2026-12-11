@@ -2,7 +2,8 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { editorHtml, createPresetEditorClass } from '~/presets/editorApp.js';
 import { readPresets, writePresets } from '~/presets/store.js';
 import { savePresetHandler } from '~/tools/savePreset.js';
-import { LIGHT_FIELDS } from '~/presets/fields.js';
+import { LIGHT_FIELDS, MOOD_FIELDS } from '~/presets/fields.js';
+import en from '../../lang/en.json';
 import { shippedPresets, SHIPPED_LIGHTS, SHIPPED_MOODS } from '~/presets/shipped.js';
 
 /** @type {string[]} The animation types a test passes where Foundry's light animation keys are read. */
@@ -113,6 +114,39 @@ describe('editorHtml', () => {
       expect(options[0]?.value).toBe('none');
       expect(options.filter((attributes) => 'selected' in attributes).map((attributes) => attributes.value))
          .toEqual(['torch']);
+   });
+
+   it('labels each field with its localized name and gives the field key as the hover tip', () => {
+      /** @type {string} The editor markup with torch selected and a localize that marks what it gave. */
+      const html = editorHtml(lightState('torch'), (key) => `text of ${key}`);
+      /** @type {string[]} The start tag and text of every field label, in display order. */
+      const labels = [...html.matchAll(/<label title="([^"]*)">([^<]*)</g)].map((match) => `${match[1]}|${match[2]}`);
+      expect(labels).toEqual(LIGHT_FIELDS.map((spec) => `${spec.key}|text of WIRETAP_LUMEN.Field.light.${spec.key} `));
+   });
+
+   it('has an English label for every light and mood field', () => {
+      /**
+       * Read a dotted language key from the English file, as Foundry's localize does.
+       * @param {string} key - The dotted key.
+       * @returns {unknown} The value at the key.
+       */
+      const lookup = (key) => key.split('.').reduce((node, part) => node?.[part], en);
+      for (const [kind, table] of [
+         [
+            'light',
+            LIGHT_FIELDS,
+         ],
+         [
+            'mood',
+            MOOD_FIELDS,
+         ],
+      ]) {
+         for (const spec of table) {
+            expect(typeof lookup(`WIRETAP_LUMEN.Field.${kind}.${spec.key}`), `${kind} ${spec.key}`).toBe('string');
+         }
+      }
+      expect(lookup('WIRETAP_LUMEN.Field.light.darkness.min')).toBe('Darkness: lowest');
+      expect(lookup('WIRETAP_LUMEN.Field.mood.globalLight.bright')).toBe('Scene light: brightness');
    });
 
    it('escapes preset names and the message', () => {
@@ -306,6 +340,51 @@ describe('the preset editor window', () => {
       expect(foundry.stored().light[0].fields.dim).toBe(10);
       expect(foundry.set).not.toHaveBeenCalled();
       expect(messageOf(editor).startsWith('PRESET_STALE: ')).toBe(true);
+   });
+
+   it('disables Save while a save runs and enables it again when the save is stored', async () => {
+      /** @type {ReturnType<typeof stubFoundry>} The Foundry stand-ins. */
+      const foundry = stubFoundry(shippedPresets());
+      /** @type {object} The editor window on the torch. */
+      const editor = new (createPresetEditorClass(RenderBase))();
+      await editor.render();
+      editor.element.typed.alpha = '0.3';
+      /** @type {{ dataset: object, disabled: boolean }} The clicked Save button. */
+      const target = {
+         dataset: {},
+         disabled: false,
+      };
+      /** @type {Promise<void>} The running save. */
+      const saving = editor.constructor.DEFAULT_OPTIONS.actions.save.call(editor, {}, target);
+      expect(target.disabled).toBe(true);
+      await editor.render();
+      expect('disabled' in actionButton(editor.element.innerHTML, 'save')).toBe(true);
+      await saving;
+      expect(foundry.set).toHaveBeenCalledTimes(1);
+      expect(target.disabled).toBe(false);
+      expect('disabled' in actionButton(editor.element.innerHTML, 'save')).toBe(false);
+   });
+
+   it('enables Save again when the save is refused', async () => {
+      /** @type {ReturnType<typeof stubFoundry>} The Foundry stand-ins. */
+      const foundry = stubFoundry(shippedPresets());
+      /** @type {object} The editor window on the torch. */
+      const editor = new (createPresetEditorClass(RenderBase))();
+      await editor.render();
+      editor.element.typed.alpha = '2';
+      /** @type {{ dataset: object, disabled: boolean }} The clicked Save button. */
+      const target = {
+         dataset: {},
+         disabled: false,
+      };
+      /** @type {Promise<void>} The running save. */
+      const saving = editor.constructor.DEFAULT_OPTIONS.actions.save.call(editor, {}, target);
+      expect(target.disabled).toBe(true);
+      await saving;
+      expect(foundry.set).not.toHaveBeenCalled();
+      expect(messageOf(editor).startsWith('FIELD_INVALID: ')).toBe(true);
+      expect(target.disabled).toBe(false);
+      expect('disabled' in actionButton(editor.element.innerHTML, 'save')).toBe(false);
    });
 
    it('Save on a preset that no longer exists shows PRESET_NOT_FOUND and writes nothing', async () => {
