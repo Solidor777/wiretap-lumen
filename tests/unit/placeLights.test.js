@@ -529,6 +529,19 @@ describe('place_lights', () => {
       expect((await refusal({ lights: [{ wall: 'NOWALL0000000001' }] })).code).toBe('WALL_NOT_FOUND');
    });
 
+   it('refuses a wall id that is not on the chosen level with WALL_NOT_FOUND', async () => {
+      /** @type {string} The id of a window wall the scene holds on another level only. */
+      const otherFloorId = 'WALL000000000002';
+      /** @type {{ scene: object, deps: object, ctx: object }} The fakes. */
+      const { scene, deps, ctx } = setup();
+      scene.walls.set(otherFloorId, makeWall({ id: otherFloorId }));
+      /** @type {Error & { code?: string }} The refusal. */
+      const error = await placeLightsHandler({ lights: [{ wall: otherFloorId }] }, ctx, deps).catch((caught) => caught);
+      expect(error.code).toBe('WALL_NOT_FOUND');
+      expect(error.message).toContain('on this level');
+      expect(ctx.core.createDocuments).not.toHaveBeenCalled();
+   });
+
    it('refuses wall and window together, a plain light without at, and a zero-length window with LIGHT_INVALID',
       async () => {
          /** @type {object[]} One light of each refused shape. */
