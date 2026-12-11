@@ -365,6 +365,39 @@ describe('the preset editor window', () => {
       expect('disabled' in actionButton(editor.element.innerHTML, 'save')).toBe(false);
    });
 
+   it('keeps Save disabled while an earlier action ends and enables it when the save ends', async () => {
+      /** @type {ReturnType<typeof stubFoundry>} The Foundry stand-ins. */
+      const foundry = stubFoundry(shippedPresets());
+      /** @type {() => void} Lets the held write of the earlier action land. */
+      let release;
+      /** @type {Promise<void>} Settles when the test releases the earlier action's write. */
+      const held = new Promise((resolve) => {
+         release = resolve;
+      });
+      foundry.set.mockImplementationOnce(async (moduleId, key, value) => {
+         await held;
+         foundry.replace(structuredClone(value));
+      });
+      /** @type {object} The editor window on the torch. */
+      const editor = new (createPresetEditorClass(RenderBase))();
+      await editor.render();
+      /** @type {Promise<void>} The Reset, whose write the queue holds ahead of the Save. */
+      const resetting = click(editor, 'reset');
+      /** @type {{ dataset: object, disabled: boolean }} The clicked Save button. */
+      const target = {
+         dataset: {},
+         disabled: false,
+      };
+      /** @type {Promise<void>} The Save, waiting in the queue behind the Reset. */
+      const saving = editor.constructor.DEFAULT_OPTIONS.actions.save.call(editor, {}, target);
+      release();
+      await resetting;
+      expect('disabled' in actionButton(editor.element.innerHTML, 'save')).toBe(true);
+      await saving;
+      expect(foundry.set).toHaveBeenCalledTimes(2);
+      expect('disabled' in actionButton(editor.element.innerHTML, 'save')).toBe(false);
+   });
+
    it('enables Save again when the save is refused', async () => {
       /** @type {ReturnType<typeof stubFoundry>} The Foundry stand-ins. */
       const foundry = stubFoundry(shippedPresets());
