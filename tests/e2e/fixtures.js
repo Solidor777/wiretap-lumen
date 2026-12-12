@@ -21,4 +21,8 @@ export async function login(page, user = process.env.FOUNDRY_USER || DEFAULT_GM)
    await page.click('button[name="join"]');
    await page.waitForURL('**/game');
    await page.waitForFunction(() => globalThis.game?.ready === true, null, { timeout: 60_000 });
+
+   // Foundry's warning toasts (headless Chromium has a small window and no GPU) lie over the windows a test clicks; the
+   // `<li>` toasts carry their own pointer events, so the `*` is needed to let a click through.
+   await page.addStyleTag({ content: '#notifications, #notifications * { pointer-events: none !important; }' });
 }
