@@ -23,6 +23,7 @@ import {
  * @property {string} selected - The name of the selected preset.
  * @property {string[]} animationTypes - The light animation types Foundry knows.
  * @property {string} [message] - The refusal shown under the buttons.
+ * @property {boolean} [saving] - Whether a Save is running; the Save button is disabled while it is.
  */
 
 /** @type {Record<string, string>} The HTML entity of each character that markup or an attribute reads. */
@@ -99,13 +100,17 @@ function presetList(state, kind, localize) {
 }
 
 /**
- * Build the control of one field of the selected preset, named by the field key.
+ * Build the control of one field of the selected preset, named by the field key. Its label is the field's name from
+ * the language file, under `WIRETAP_LUMEN.Field.<kind>.<key>`, and its hover tip is the key the tools take.
  * @param {FieldSpec} spec - The table entry of the field: its key, kind and bounds.
  * @param {number|boolean|string|null} value - The preset's value of the field.
- * @param {string[]} animationTypes - The light animation types Foundry knows.
- * @returns {string} A label holding the field key and its control.
+ * @param {object} options - What every field control shares.
+ * @param {'light'|'mood'} options.kind - The kind of the selected preset.
+ * @param {string[]} options.animationTypes - The light animation types Foundry knows.
+ * @param {(key: string) => string} options.localize - Gives the text of a language key.
+ * @returns {string} A label holding the field's name and its control.
  */
-function fieldControl(spec, value, animationTypes) {
+function fieldControl(spec, value, { kind, animationTypes, localize }) {
    /** @type {string} The control's markup. */
    let control;
    if (spec.kind === 'boolean') {
@@ -126,7 +131,9 @@ function fieldControl(spec, value, animationTypes) {
    } else {
       control = `<input type="number" step="any" name="${spec.key}" value="${escapeHtml(String(value))}">`;
    }
-   return `<label>${spec.key} ${control}</label>`;
+   /** @type {string} The field's localized name. */
+   const name = escapeHtml(localize(`WIRETAP_LUMEN.Field.${kind}.${spec.key}`));
+   return `<label title="${spec.key}">${name} ${control}</label>`;
 }
 
 /**
@@ -141,7 +148,11 @@ export function editorHtml(state, localize) {
    const preset = findPreset(state.presets, state.kind, state.selected);
    /** @type {string[]} One control per field of the selected preset, in table order. */
    const fields = preset
-      ? tableOf(state.kind).map((spec) => fieldControl(spec, preset.fields[spec.key], state.animationTypes))
+      ? tableOf(state.kind).map((spec) => fieldControl(spec, preset.fields[spec.key], {
+         kind: state.kind,
+         animationTypes: state.animationTypes,
+         localize,
+      }))
       : [];
    /** @type {boolean} Whether the selected preset is one this module ships. */
    const shipped = isShipped(state.kind, state.selected);
@@ -150,6 +161,7 @@ export function editorHtml(state, localize) {
       rename: shipped,
       delete: shipped,
       reset: !shipped,
+      save: state.saving === true,
    };
    /** @type {string[]} The change buttons in display order. */
    const buttons = CHANGE_ACTIONS.map((action) => `<button type="button" data-action="${action}"`
@@ -206,6 +218,9 @@ export function createPresetEditorClass(base) {
       /** @type {Preset | undefined} The selected preset as the last render showed it; missing when it was gone. */
       #shown;
 
+      /** @type {boolean} Whether a Save is running; every render disables the Save button while it is. */
+      #saving = false;
+
       /**
        * Render the editor's HTML from the stored presets and the selection.
        * @returns {Promise<string>} The editor markup.
@@ -221,6 +236,7 @@ export function createPresetEditorClass(base) {
                selected: this.#selected,
                animationTypes: Object.keys(CONFIG.Canvas.lightAnimations),
                message: this.#message,
+               saving: this.#saving,
             },
             game.i18n.localize.bind(game.i18n),
          );
@@ -248,13 +264,16 @@ export function createPresetEditorClass(base) {
        * Run one editor change on the stored presets, store the result and render. The read and the write run in the
        * preset change queue, so a save_preset call running at the same time in this browser cannot write over the
        * change. A LumenError stores nothing and shows its message; any other error is not an editor rule and is
-       * thrown on.
+       * thrown on. Only the Save's own change clears the Save-running flag, before its render, so an action queued
+       * ahead of the Save and ending first still draws Save disabled.
        * @param {(presets: Presets) => Presets} change - The editorModel call on the stored presets.
        * @param {(next: Presets) => string} selection - The name selected after the change.
+       * @param {boolean} [endsSave=false] - Whether this change is a Save, which clears the Save-running flag when it
+       * ends.
        * @returns {Promise<void>} Resolves once the window has rendered.
        * @throws {Error} An error of the change that is not a LumenError.
        */
-      async #change(change, selection) {
+      async #change(change, selection, endsSave = false) {
          try {
             /** @type {Presets} The presets after the change. */
             const next = await queuePresetChange(async () => {
@@ -270,6 +289,10 @@ export function createPresetEditorClass(base) {
                throw error;
             }
             this.#message = error.message;
+         } finally {
+            if (endsSave) {
+               this.#saving = false;
+            }
          }
          await this.render();
       }
@@ -351,46 +374,71 @@ export function createPresetEditorClass(base) {
        * Store the field inputs as the selected preset's fields. Each input is read as a key=value entry with the
        * reader the tools use, so the editor refuses what an agent's fields would. The save is refused when the
        * selected preset is no longer stored, or when its stored fields differ from those the last render showed, so
-       * a Save never writes back a value that changed after the editor showed it.
+       * a Save never writes back a value that changed after the editor showed it. The clicked button is disabled at
+       * once and every render while the save runs disables Save, so a second click does nothing: a browser dispatches
+       * no click to a disabled button (HTML Living Standard, "Enabling and disabling form controls: the disabled
+       * attribute"). The button is enabled again when the save ends, stored, refused or failed. The selection, the
+       * shown preset and the field inputs are read at the click, because an action queued ahead of the Save renders
+       * another selection before the Save's change runs.
+       * @param {PointerEvent} event - The click.
+       * @param {HTMLButtonElement} target - The clicked Save button.
        * @returns {Promise<void>} Resolves once the window has rendered.
        * @throws {Error} An error of the change that is not a LumenError.
        * @this {PresetEditor}
        */
-      static async #onSave() {
+      static async #onSave(event, target) {
+         /** @type {'light'|'mood'} The kind of the preset selected at the click. */
+         const kind = this.#kind;
+         /** @type {string} The name of the preset selected at the click. */
+         const selected = this.#selected;
+         /** @type {Preset | undefined} The selected preset as the last render before the click showed it. */
+         const shown = this.#shown;
          /** @type {readonly FieldSpec[]} The fields of the selected preset's kind. */
-         const table = tableOf(this.#kind);
-         await this.#change(
-            (presets) => {
-               /** @type {Preset | undefined} The stored preset of the selected name. */
-               const current = findPreset(presets, this.#kind, this.#selected);
-               if (!current) {
-                  throw new LumenError('PRESET_NOT_FOUND', `no ${this.#kind} preset "${this.#selected}"`);
-               }
-               if (JSON.stringify(current) !== JSON.stringify(this.#shown)) {
-                  throw new LumenError(
-                     'PRESET_STALE',
-                     `preset "${this.#selected}" changed after the editor showed it; nothing was saved. Its stored `
-                        + 'fields are shown now.',
+         const table = tableOf(kind);
+         /**
+          * @type {string[]} One key=value entry per field input at the click; a checkbox gives true or false. A render
+          * of a preset that was gone shows no field inputs, and the Save of it is refused before the entries are read.
+          */
+         const entries = shown
+            ? table.map((spec) => {
+               /** @type {HTMLInputElement|HTMLSelectElement} The field's control. */
+               const control = this.element.querySelector(`[data-role="fields"] [name="${spec.key}"]`);
+               return `${spec.key}=${spec.kind === 'boolean' ? String(control.checked) : control.value}`;
+            })
+            : [];
+         this.#saving = true;
+         target.disabled = true;
+         try {
+            await this.#change(
+               (presets) => {
+                  /** @type {Preset | undefined} The stored preset of the selected name. */
+                  const current = findPreset(presets, kind, selected);
+                  if (!current) {
+                     throw new LumenError('PRESET_NOT_FOUND', `no ${kind} preset "${selected}"`);
+                  }
+                  if (JSON.stringify(current) !== JSON.stringify(shown)) {
+                     throw new LumenError(
+                        'PRESET_STALE',
+                        `preset "${selected}" changed after the editor showed it; nothing was saved. Its stored `
+                           + 'fields are shown now.',
+                     );
+                  }
+                  return updatePresetFields(
+                     presets,
+                     kind,
+                     selected,
+                     parseFieldList(entries, table, {
+                        animationTypes: Object.keys(CONFIG.Canvas.lightAnimations),
+                        label: selected,
+                     }),
                   );
-               }
-               /** @type {string[]} One key=value entry per field input; a checkbox gives true or false. */
-               const entries = table.map((spec) => {
-                  /** @type {HTMLInputElement|HTMLSelectElement} The field's control. */
-                  const control = this.element.querySelector(`[data-role="fields"] [name="${spec.key}"]`);
-                  return `${spec.key}=${spec.kind === 'boolean' ? String(control.checked) : control.value}`;
-               });
-               return updatePresetFields(
-                  presets,
-                  this.#kind,
-                  this.#selected,
-                  parseFieldList(entries, table, {
-                     animationTypes: Object.keys(CONFIG.Canvas.lightAnimations),
-                     label: this.#selected,
-                  }),
-               );
-            },
-            () => this.#selected,
-         );
+               },
+               () => this.#selected,
+               true,
+            );
+         } finally {
+            target.disabled = false;
+         }
       }
    }
    return PresetEditor;

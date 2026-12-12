@@ -37,6 +37,9 @@ export const WHERE_MAX = 5;
 /** @type {number} The longest preset name in characters. */
 export const PRESET_NAME_MAX_CHARS = 40;
 
+/** @type {number} How long one preset change may run, in milliseconds, before it fails and the queue moves on. */
+export const PRESET_CHANGE_TIMEOUT_MS = 10000;
+
 /** @type {string} The preset kind of light presets. */
 export const LIGHT_KIND = 'light';
 

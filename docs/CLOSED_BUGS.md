@@ -1,5 +1,13 @@
 # Closed bugs
 
+## Closed with the owner's answers (2026-12-10)
+
+- [place_lights] A `wall` given as an id was looked up on the whole scene, so a window wall on another level could be
+  used. Fixed: a wall id, like a view number, must name a wall on the chosen level, else `WALL_NOT_FOUND`.
+- [Preset editor] A Save clicked while an Add or a Duplicate was still queued stored the newly selected preset's shown
+  fields and dropped the GM's edits. Fixed: Save reads the selection, the shown preset and the field inputs at the
+  click (`5b9a893`).
+
 ## Closed in M1: lighting (2026-12-10)
 
 - [edit_lights] With `where`, `level` was ignored, so an edit could change lights on every level of the scene. Fixed:

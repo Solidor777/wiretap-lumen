@@ -95,23 +95,19 @@ Choices the design left to the plan, made under the owner's authority (the plan'
   `src/presets/store.js`, which the plan did not list; the editor's Save refuses with `PRESET_STALE` when the preset
   changed after the window showed it.
 
-### Open for the owner
+### Owner answers (2026-12-10)
 
-a. The shipped preset values (the lights and moods tables) for a check by eye.
-b. Turn grants: Approve for this turn on a preset save also covers world document changes for that turn, and the
-   reverse.
-c. `approveChange` accepts every area and action (all six permission settings), wider than the World changes you
-   chose; lumen uses only world change.
-d. `approveChange`: a label or type that is empty after cleaning reaches the GM as a blank name (a public call; lumen
-   cannot send one).
-e. A stale editor Save is refused and the GM types the change again (the alternative: save only the edited fields).
-f. Saves from two GM browsers at once are not ordered (out of scope by design).
-g. Remaining notes: a double-click on Save may show `PRESET_STALE`; a settings write that never finishes holds later
-   preset changes in that browser until a reload; a wall named by id is looked up across the whole scene, not only the
-   level.
-h. "Edit presets on your instruction" is guidance only (the tool description and the guide); under World changes set
-   to Always allow, an existing preset can change with no question.
-i. The editor labels each field by its key (`darkness.min`, `globalLight.luminosity`), not a translated name.
+1. Presets kept as shipped.
+2. A turn grant on a preset save is kept per add-on, apart from the world document grant, both ways (in Wiretap).
+3. `approveChange` keeps all six permission areas and actions.
+4. A label or type that is empty after cleaning is refused (in Wiretap).
+5. A stale editor Save stays refused.
+6. Two GM browsers saving presets at once: the limit is stated in the README.
+7. a. The editor's Save is disabled while a save runs.
+   b. A preset change still running after 10 seconds fails with `PRESET_SAVE_TIMEOUT` and the queue moves on.
+   c. `place_lights` refuses a wall id from another level with `WALL_NOT_FOUND`.
+8. "Edit presets on your instruction" stays guidance.
+9. The editor shows readable, translatable field labels, with the field key as the hover tip.
 
 ### Known problems
 
