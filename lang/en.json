@@ -18,6 +18,55 @@
          "Reset": "Reset to default",
          "Save": "Save",
          "Shipped": "Shipped preset"
+      },
+      "Field": {
+         "light": {
+            "bright": "Bright radius (spaces)",
+            "dim": "Dim radius (spaces)",
+            "color": "Colour",
+            "alpha": "Colour intensity",
+            "angle": "Emission angle",
+            "animation": {
+               "type": "Animation: type",
+               "speed": "Animation: speed",
+               "intensity": "Animation: intensity"
+            },
+            "darkness": {
+               "min": "Darkness: lowest",
+               "max": "Darkness: highest"
+            }
+         },
+         "mood": {
+            "darknessLevel": "Darkness level",
+            "globalLight": {
+               "enabled": "Scene light: on",
+               "alpha": "Scene light: colour intensity",
+               "bright": "Scene light: brightness",
+               "color": "Scene light: colour",
+               "luminosity": "Scene light: luminosity",
+               "saturation": "Scene light: saturation",
+               "contrast": "Scene light: contrast",
+               "shadows": "Scene light: shadows",
+               "darkness": {
+                  "min": "Scene light: darkness lowest",
+                  "max": "Scene light: darkness highest"
+               }
+            },
+            "base": {
+               "hue": "Base tone: hue",
+               "intensity": "Base tone: intensity",
+               "luminosity": "Base tone: luminosity",
+               "saturation": "Base tone: saturation",
+               "shadows": "Base tone: shadows"
+            },
+            "dark": {
+               "hue": "Dark tone: hue",
+               "intensity": "Dark tone: intensity",
+               "luminosity": "Dark tone: luminosity",
+               "saturation": "Dark tone: saturation",
+               "shadows": "Dark tone: shadows"
+            }
+         }
       }
    }
 }

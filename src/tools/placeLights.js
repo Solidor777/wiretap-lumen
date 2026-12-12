@@ -98,7 +98,7 @@ function finiteNumbers(value, count) {
  * Find the ends and direction of the window a light names, by wall or by segment.
  * @param {LightArg} light - The light argument.
  * @param {object} scene - The Scene document.
- * @param {Array<{ label: string, id: string }>} walls - The wall view numbers of the level.
+ * @param {Array<{ label: string, id: string }>} walls - The wall view numbers of the level: every wall on it.
  * @param {string} label - What the light is, the start of every refusal message.
  * @returns {{ a: { x: number, y: number }, b: { x: number, y: number }, dir?: number }} The window's ends and, for a
  * wall, its direction.
@@ -122,14 +122,20 @@ function windowEnds(light, scene, walls, label) {
          },
       };
    }
-   /** @type {string | undefined} The id of the wall the light names. */
-   const id = WALL_NUMBER.test(light.wall) ? walls.find((entry) => entry.label === light.wall)?.id : light.wall;
+   // The level's wall view numbers list exactly the walls on the level: a wall's `levels` set
+   // (FV/common/documents/wall.mjs:57) holds the levels it is on, and an empty set puts it on every level
+   // (FV/client/documents/abstract/canvas-document.mjs:97-103, includedInLevel). So a number and an id are both
+   // looked up in that list, and a wall on another level only is not found.
+   /** @type {{ label: string, id: string } | undefined} The level's entry of the wall the light names. */
+   const entry = walls.find((candidate) => (WALL_NUMBER.test(light.wall)
+      ? candidate.label === light.wall
+      : candidate.id === light.wall));
    /** @type {object | undefined} The wall document. */
-   const wall = id === undefined ? undefined : scene.walls.get(id);
+   const wall = entry === undefined ? undefined : scene.walls.get(entry.id);
    if (!wall) {
       throw new LumenError(
          'WALL_NOT_FOUND',
-         `${label}: no wall "${light.wall}": a view number is read on this level, an id on the whole scene`,
+         `${label}: no wall "${light.wall}" on this level; a view number or an id must name a wall on this level`,
       );
    }
    if (!isWindowWall(wall)) {

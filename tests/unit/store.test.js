@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { readPresets, findPreset, writePresets, checkPresetName } from '~/presets/store.js';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { readPresets, findPreset, writePresets, checkPresetName, queuePresetChange } from '~/presets/store.js';
 import { shippedPresets } from '~/presets/shipped.js';
 
 /**
@@ -84,5 +84,40 @@ describe('preset store', () => {
       const error = thrown(() => checkPresetName(name));
       expect(error?.code).toBe('PRESET_NAME_INVALID');
       expect(error.message.startsWith('PRESET_NAME_INVALID: ')).toBe(true);
+   });
+});
+
+describe('queuePresetChange', () => {
+   afterEach(() => {
+      vi.useRealTimers();
+   });
+
+   it('fails a change still running after 10 seconds with PRESET_SAVE_TIMEOUT and runs the next change', async () => {
+      vi.useFakeTimers();
+      /** @type {Promise<never>} A change whose settings write never settles. */
+      const hung = queuePresetChange(() => new Promise(() => {}));
+      /** @type {Error & { code?: string } | undefined} The failure of the hung change, once it fails. */
+      let failure;
+      hung.catch((error) => {
+         failure = error;
+      });
+      /** @type {Function} The next change, recording that it ran. */
+      const next = vi.fn(async () => 'stored');
+      /** @type {Promise<string>} The next change, queued behind the hung one. */
+      const queued = queuePresetChange(next);
+      await vi.advanceTimersByTimeAsync(9999);
+      expect(failure).toBeUndefined();
+      expect(next).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(failure?.code).toBe('PRESET_SAVE_TIMEOUT');
+      expect(failure.message.startsWith('PRESET_SAVE_TIMEOUT: ')).toBe(true);
+      expect(await queued).toBe('stored');
+      expect(next).toHaveBeenCalledTimes(1);
+   });
+
+   it('passes on what a change that ends in time resolves to', async () => {
+      vi.useFakeTimers();
+      expect(await queuePresetChange(async () => 'done')).toBe('done');
+      expect(vi.getTimerCount()).toBe(0);
    });
 });
