@@ -161,7 +161,7 @@ test.describe('wiretap-lumen lights', () => {
       await recordWorldState(page);
       expect(
          await page.evaluate(() => game.modules.get('wiretap-lumen') !== undefined),
-         "Foundry started before wiretap-lumen's module.json existed, or before Wiretap 0.0.2; restart Foundry once",
+         "Foundry started before wiretap-lumen's module.json existed, or before Wiretap 1.0.0; restart Foundry once",
       ).toBe(true);
       await enableModules(page);
       await setSetting(page, 'wiretap', 'allowedPluginModules', 'wiretap-lumen');

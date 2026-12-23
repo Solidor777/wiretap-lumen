@@ -1,5 +1,20 @@
 # Progress
 
+## Release pipeline
+
+A version tag builds and publishes the module. Design: Wiretap's release design of 2026-12-20.
+
+- `.github/workflows/release.yml`: a pushed `v*` tag on a commit of `main` runs lint, the unit tests, the build and
+  `check:release`, then stages, zips and publishes `wiretap-lumen.zip` and `module.json` with the version's changelog
+  section as notes. A manual run is a dry run: it keeps the zip as an artifact and publishes nothing.
+- `scripts/stage-release.mjs` holds the allow-list of shipped files; `scripts/lib/releaseStage.mjs` is the same file
+  in Wiretap, wiretap-markup and this repository.
+- `module.json`: Foundry 14.370 or later in v14, Wiretap 1.0.0 or later with the manifest address Foundry installs it
+  from, and the license address. `CHANGELOG.md` starts with 0.0.1. `.gitattributes` keeps the guide skill at LF.
+- Tests: `releaseStage.test.js` and `noPersonalPaths.test.js` (the same files as Wiretap's) and
+  `releaseFiles.test.js`.
+- Not run yet: the workflow itself. GitHub offers its manual run once the file is on `main`.
+
 ## M1: lighting add-on
 
 Wiretap numbers this milestone M26. Design: `specs/2026-12-05-wiretap-lumen-m1-lighting-design.md`; plan:
