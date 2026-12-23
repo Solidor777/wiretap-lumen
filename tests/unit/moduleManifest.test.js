@@ -14,12 +14,13 @@ function readRootJson(name) {
 }
 
 describe('module.json', () => {
-   it('requires Wiretap 0.0.2 or later, the version that ships ctx.core.approveChange', () => {
+   it('requires Wiretap 1.0.0 or later and names the manifest Foundry installs it from', () => {
       expect(readRootJson('module.json').relationships.requires).toEqual([
          {
             id: 'wiretap',
             type: 'module',
-            compatibility: { minimum: '0.0.2' },
+            manifest: 'https://github.com/Solidor777/wiretap/releases/latest/download/module.json',
+            compatibility: { minimum: '1.0.0' },
          },
       ]);
    });
