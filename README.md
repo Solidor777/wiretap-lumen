@@ -132,7 +132,7 @@ The tools write through Wiretap, so Wiretap's permission settings apply to them:
 
 ```
 npm install
-npm test               unit tests (vitest)
+npm test               unit tests (vitest); needs a build (npm run build) first
 npm run eslint
 npm run build          writes dist/index.js and dist/index.js.map
 npm run check:release  fails when dist/ holds any other file
