@@ -13,7 +13,9 @@ A version tag builds and publishes the module. Design: Wiretap's release design 
   from, and the license address. `CHANGELOG.md` starts with 0.0.1. `.gitattributes` keeps the guide skill at LF.
 - Tests: `releaseStage.test.js` and `noPersonalPaths.test.js` (the same files as Wiretap's) and
   `releaseFiles.test.js`.
-- Not run yet: the workflow itself. GitHub offers its manual run once the file is on `main`.
+- Dry run (measured, run 51494751746 on `main` at `071a89c`, started by hand, nothing published): every step passed, with
+  32 unit test files green on Linux. The zip holds 8 files, `module.json` at its root and nothing from `src/`, `tests/`
+  or `docs/`.
 
 ## M1: lighting add-on
 
