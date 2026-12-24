@@ -1,6 +1,6 @@
 {
    "name": "wiretap-lumen",
-   "version": "0.0.1",
+   "version": "1.0.0",
    "description": "Agent tools that light a scene through Wiretap: presets, window daylight, moods.",
    "license": "MIT",
    "private": true,

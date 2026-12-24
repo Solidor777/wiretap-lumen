@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.0.1
+## 1.0.0
 
 The first public release. It needs Wiretap 1.0.0 or later.
 

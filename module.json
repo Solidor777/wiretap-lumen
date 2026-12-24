@@ -2,7 +2,7 @@
    "id": "wiretap-lumen",
    "title": "Wiretap Lumen",
    "description": "Agent tools that light a scene through Wiretap: presets, window daylight, moods.",
-   "version": "0.0.1",
+   "version": "1.0.0",
    "compatibility": {
       "minimum": "14.370",
       "verified": "14.370",

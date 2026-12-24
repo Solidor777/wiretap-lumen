@@ -13,7 +13,7 @@ A version tag builds and publishes the module. Design: Wiretap's release design 
   from, and the license address. `CHANGELOG.md` starts with 0.0.1. `.gitattributes` keeps the guide skill at LF.
 - Tests: `releaseStage.test.js` and `noPersonalPaths.test.js` (the same files as Wiretap's) and
   `releaseFiles.test.js`.
-- Dry run (measured, run 51494751746 on `main` at `071a89c`, started by hand, nothing published): every step passed, with
+- Dry run (measured, run 51494751746 on `main` at `d80381b`, started by hand, nothing published): every step passed, with
   32 unit test files green on Linux. The zip holds 8 files, `module.json` at its root and nothing from `src/`, `tests/`
   or `docs/`.
 
@@ -106,8 +106,8 @@ Choices the design left to the plan, made under the owner's authority (the plan'
 - The guide's frontmatter is `name: wiretap-lumen` (the plan said `name: lumen`): the test and Wiretap Markup's
   pattern use the folder name. The registered short name is `lumen`, so agents see `wiretap-lumen__lumen`.
 - The lumen e2e has 11 tests (the plan said ten): the one added in review is "an approved change to a shipped preset is
-  stored" (`4d8ba07`, `tests/e2e/presets.spec.js`). The case of a preset save while the GM edits another preset is a
-  unit test (`b136fe3`, `tests/unit/savePreset.test.js`).
+  stored" (`ee98093`, `tests/e2e/presets.spec.js`). The case of a preset save while the GM edits another preset is a
+  unit test (`cee60d0`, `tests/unit/savePreset.test.js`).
 - `save_preset` and the editor's writes run through one per-browser queue, `queuePresetChange` in
   `src/presets/store.js`, which the plan did not list; the editor's Save refuses with `PRESET_STALE` when the preset
   changed after the window showed it.
@@ -133,9 +133,9 @@ None open in `OPEN_BUGS.md`. Deferred work is in `TODO.md`. The bugs found and f
 
 ### Commits
 
-On `m1-lighting`: `8b74c37`, `189ffa1`, `80c7587` (design and plan); `75331a6` (scaffold); `48254df`, `5acd674`,
-`55ec656`, `adc6953`, `c6f47ad`, `77d8fb1`, `601161e`, `b136fe3`, `8c8b4a4`, `7d1849c`, `fffd7a7`, `3615d7c`, `4d8ba07`
-(failing tests first and the test tooling); `9962bcf`, `7efb855`, `3b3a791`, `21ff60f`, `ba789ab`, `0344779`, `e791803`
-(features and guide skill); `ebbcb42`, `6335803`, `3cf5940`, `ae8da12`, `f173671`, `351a9ed`, `7bfd57f` (bug fixes); and
-the docs commit that brings this file, the README and the bug lists. In Wiretap (`m26-approve-change`): `2ddcf9e`,
-`3b4e7d5` (failing tests first), `bf7b28d` (the core call), `504a53f` (version 0.0.2), `a41fd0e` (docs).
+On `m1-lighting`: `f3948cd`, `c7cae26`, `277c3f1` (design and plan); `82ad86c` (scaffold); `c934d6a`, `2b26a72`,
+`cd07475`, `aa32a69`, `a4c2d58`, `2a9c1e6`, `84fc9ad`, `cee60d0`, `7b745a4`, `c9a741d`, `b596ca7`, `3d11e59`, `ee98093`
+(failing tests first and the test tooling); `7aaeb7a`, `61637ef`, `3ac14bf`, `b07ecfe`, `8d91ecf`, `298cb15`, `2090da9`
+(features and guide skill); `963b55f`, `1011045`, `d078566`, `4e9db06`, `079020f`, `9874ce6`, `4dc91dc` (bug fixes); and
+the docs commit that brings this file, the README and the bug lists. In Wiretap (`m26-approve-change`): `2fa2421`,
+`1e9fb93` (failing tests first), `853a487` (the core call), `f9506e8` (version 0.0.2), `eb74e00` (docs).

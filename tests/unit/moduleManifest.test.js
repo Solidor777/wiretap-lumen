@@ -33,7 +33,7 @@ describe('module.json', () => {
    });
 
    it('names the same version as package.json', () => {
-      expect(readRootJson('module.json').version).toBe('0.0.1');
-      expect(readRootJson('package.json').version).toBe('0.0.1');
+      expect(readRootJson('module.json').version).toBe('1.0.0');
+      expect(readRootJson('package.json').version).toBe('1.0.0');
    });
 });
